@@ -1,0 +1,345 @@
+{
+  "entities": {
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "Public discovery profile for COTTAGE members without PII.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "age": { "type": "integer" },
+        "gender": { "type": "string", "maxLength": 40 },
+        "lookingFor": { "type": "string", "maxLength": 40 },
+        "city": { "type": "string", "maxLength": 80 },
+        "country": { "type": "string", "maxLength": 80 },
+        "bio": { "type": "string", "maxLength": 800 },
+        "interests": { "type": "array" },
+        "languages": { "type": "array" },
+        "intent": { "type": "string", "maxLength": 80 },
+        "photoUrl": { "type": "string", "maxLength": 1000 },
+        "photos": { "type": "array" },
+        "verified": { "type": "boolean" },
+        "membershipTier": { "type": "string", "enum": ["free", "gold", "platinum", "vip"] },
+        "isOnline": { "type": "boolean" },
+        "lastSeen": { "type": "string", "format": "date-time" },
+        "referralCode": { "type": "string", "maxLength": 64 },
+        "isHidden": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "age", "country", "membershipTier", "isOnline", "isHidden", "createdAt", "updatedAt"]
+    },
+    "PrivateAccount": {
+      "title": "PrivateAccount",
+      "description": "Private PII, verification, payment status, and role metadata isolated from public browsing.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "dateOfBirth": { "type": "string", "maxLength": 32 },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "paymentStatus": { "type": "string", "enum": ["unpaid", "pending", "paid"] },
+        "membershipTier": { "type": "string", "enum": ["free", "gold", "platinum", "vip"] },
+        "freeMessagesUsed": { "type": "integer" },
+        "coins": { "type": "integer" },
+        "referredBy": { "type": "string", "maxLength": 128 },
+        "profileCompleted": { "type": "boolean" },
+        "emailVerified": { "type": "boolean" },
+        "suspended": { "type": "boolean" },
+        "preferredLanguage": { "type": "string", "maxLength": 16 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role", "paymentStatus", "membershipTier", "freeMessagesUsed", "coins", "profileCompleted", "suspended", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authoritative administrator allowlist document.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "AdminSessionLock": {
+      "title": "AdminSessionLock",
+      "description": "Single active admin session lock ensuring only one admin enters at a time.",
+      "type": "object",
+      "properties": {
+        "activeUid": { "type": "string", "maxLength": 128 },
+        "activeEmail": { "type": "string", "maxLength": 200 },
+        "sessionId": { "type": "string", "maxLength": 128 },
+        "lockedAt": { "type": "string", "format": "date-time" },
+        "lastHeartbeat": { "type": "string", "format": "date-time" },
+        "isActive": { "type": "boolean" }
+      },
+      "required": ["activeUid", "activeEmail", "sessionId", "isActive", "lockedAt", "lastHeartbeat"]
+    },
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "General platform settings managed exclusively by the active admin.",
+      "type": "object",
+      "properties": {
+        "maintenanceMode": { "type": "boolean" },
+        "registrationOpen": { "type": "boolean" },
+        "requirePaymentAfterVerify": { "type": "boolean" },
+        "freeMessageLimit": { "type": "integer" },
+        "translatorEnabled": { "type": "boolean" },
+        "defaultLanguage": { "type": "string", "maxLength": 16 },
+        "paypalLink": { "type": "string", "maxLength": 500 },
+        "paypalHostedButtonId": { "type": "string", "maxLength": 128 },
+        "inviteMessage": { "type": "string", "maxLength": 500 },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["maintenanceMode", "registrationOpen", "requirePaymentAfterVerify", "freeMessageLimit", "translatorEnabled", "defaultLanguage", "paypalLink", "paypalHostedButtonId", "updatedAt"]
+    },
+    "AdminMessage": {
+      "title": "AdminMessage",
+      "description": "Broadcast announcements or direct messages sent from admin to users.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "senderUid": { "type": "string", "maxLength": 128 },
+        "senderName": { "type": "string", "maxLength": 80 },
+        "targetUid": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "category": { "type": "string", "enum": ["announcement", "direct", "payment"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "senderUid", "targetUid", "title", "body", "category", "createdAt"]
+    },
+    "SwipeAction": {
+      "title": "SwipeAction",
+      "description": "User discovery swipe/like action.",
+      "type": "object",
+      "properties": {
+        "fromUid": { "type": "string", "maxLength": 128 },
+        "toUid": { "type": "string", "maxLength": 128 },
+        "action": { "type": "string", "enum": ["like", "pass", "superlike"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fromUid", "toUid", "action", "createdAt"]
+    },
+    "MatchRecord": {
+      "title": "MatchRecord",
+      "description": "Mutual match and 1-to-1 conversation container.",
+      "type": "object",
+      "properties": {
+        "userA": { "type": "string", "maxLength": 128 },
+        "userB": { "type": "string", "maxLength": 128 },
+        "participants": { "type": "array" },
+        "lastMessage": { "type": "string", "maxLength": 500 },
+        "lastMessageAt": { "type": "string", "format": "date-time" },
+        "lastMessageSenderId": { "type": "string", "maxLength": 128 },
+        "lastMessageIsRead": { "type": "boolean" },
+        "lastMessageReadBy": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userA", "userB", "participants", "createdAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Real-time chat message inside a match conversation.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "matchId": { "type": "string", "maxLength": 260 },
+        "senderId": { "type": "string", "maxLength": 128 },
+        "recipientId": { "type": "string", "maxLength": 128 },
+        "text": { "type": "string", "maxLength": 2000 },
+        "mediaUrl": { "type": "string", "maxLength": 1000 },
+        "mediaType": { "type": "string", "enum": ["text", "image", "video", "audio", "gift"] },
+        "giftName": { "type": "string", "maxLength": 80 },
+        "isRead": { "type": "boolean" },
+        "readBy": { "type": "array" },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "matchId", "senderId", "recipientId", "mediaType", "isRead", "readBy", "createdAt"]
+    },
+    "CallSession": {
+      "title": "CallSession",
+      "description": "WebRTC voice/video call signaling document.",
+      "type": "object",
+      "properties": {
+        "callId": { "type": "string", "maxLength": 128 },
+        "callerId": { "type": "string", "maxLength": 128 },
+        "callerName": { "type": "string", "maxLength": 80 },
+        "callerPhoto": { "type": "string", "maxLength": 1000 },
+        "calleeId": { "type": "string", "maxLength": 128 },
+        "calleeName": { "type": "string", "maxLength": 80 },
+        "calleePhoto": { "type": "string", "maxLength": 1000 },
+        "callType": { "type": "string", "enum": ["audio", "video"] },
+        "status": { "type": "string", "enum": ["ringing", "active", "ended", "declined"] },
+        "offer": { "type": "string", "maxLength": 20000 },
+        "answer": { "type": "string", "maxLength": 20000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["callId", "callerId", "calleeId", "callType", "status", "createdAt", "updatedAt"]
+    },
+    "CommunityPost": {
+      "title": "CommunityPost",
+      "description": "Community feed post or 24-hour story.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "authorId": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 80 },
+        "authorPhoto": { "type": "string", "maxLength": 1000 },
+        "authorCountry": { "type": "string", "maxLength": 80 },
+        "caption": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "mediaUrl": { "type": "string", "maxLength": 1000 },
+        "mediaType": { "type": "string", "enum": ["text", "image", "video"] },
+        "category": { "type": "string", "enum": ["story", "travel", "culture", "language", "meetup"] },
+        "likesCount": { "type": "integer" },
+        "commentsCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "authorId", "authorName", "caption", "mediaType", "category", "likesCount", "commentsCount", "createdAt"]
+    },
+    "PostComment": {
+      "title": "PostComment",
+      "description": "Comment on a community post.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "postId": { "type": "string", "maxLength": 128 },
+        "authorId": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 80 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "postId", "authorId", "authorName", "text", "createdAt"]
+    },
+    "PaymentSubmission": {
+      "title": "PaymentSubmission",
+      "description": "PayPal payment receipt/transaction submission awaiting or receiving verification.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "uid": { "type": "string", "maxLength": 128 },
+        "userEmail": { "type": "string", "maxLength": 200 },
+        "userName": { "type": "string", "maxLength": 80 },
+        "plan": { "type": "string", "enum": ["gold", "platinum", "vip"] },
+        "amountUsd": { "type": "number" },
+        "paypalTransactionId": { "type": "string", "minLength": 4, "maxLength": 120 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "reviewedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "userEmail", "plan", "amountUsd", "paypalTransactionId", "status", "createdAt", "updatedAt"]
+    },
+    "SafetyReport": {
+      "title": "SafetyReport",
+      "description": "Abuse or safety report filed by a member.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "reporterId": { "type": "string", "maxLength": 128 },
+        "reportedUid": { "type": "string", "maxLength": 128 },
+        "reason": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "details": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["open", "resolved", "dismissed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "reporterId", "reportedUid", "reason", "status", "createdAt", "updatedAt"]
+    },
+    "UserBlock": {
+      "title": "UserBlock",
+      "description": "Blocked user relationship.",
+      "type": "object",
+      "properties": {
+        "blockerId": { "type": "string", "maxLength": 128 },
+        "blockedUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["blockerId", "blockedUid", "createdAt"]
+    },
+    "FavoriteRecord": {
+      "title": "FavoriteRecord",
+      "description": "Saved favorite profile reference.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "targetUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "targetUid", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/profiles/{uid}": {
+      "schema": { "$ref": "#/entities/PublicProfile" },
+      "description": "Public discovery profiles (PII isolated; admins hidden)."
+    },
+    "/accounts/{uid}": {
+      "schema": { "$ref": "#/entities/PrivateAccount" },
+      "description": "Private user account metadata, PII, payment status, and role."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Authorized admin records."
+    },
+    "/admin_session/{lockId}": {
+      "schema": { "$ref": "#/entities/AdminSessionLock" },
+      "description": "Exclusive single-admin active session lock."
+    },
+    "/app_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/AppSettings" },
+      "description": "Platform general settings controlled by admin."
+    },
+    "/admin_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/AdminMessage" },
+      "description": "Admin announcements and direct messages to users."
+    },
+    "/swipes/{swipeId}": {
+      "schema": { "$ref": "#/entities/SwipeAction" },
+      "description": "Discovery likes, passes, and superlikes."
+    },
+    "/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/MatchRecord" },
+      "description": "Mutual matches between two users."
+    },
+    "/matches/{matchId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Real-time messages within a match."
+    },
+    "/calls/{callId}": {
+      "schema": { "$ref": "#/entities/CallSession" },
+      "description": "WebRTC voice/video call signaling sessions."
+    },
+    "/community_posts/{postId}": {
+      "schema": { "$ref": "#/entities/CommunityPost" },
+      "description": "Community feed posts and 24-hour stories."
+    },
+    "/community_posts/{postId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/PostComment" },
+      "description": "Comments on community posts."
+    },
+    "/payment_submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/PaymentSubmission" },
+      "description": "User PayPal payment submissions for membership unlock."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/SafetyReport" },
+      "description": "User safety and moderation reports."
+    },
+    "/blocks/{blockId}": {
+      "schema": { "$ref": "#/entities/UserBlock" },
+      "description": "User block records."
+    },
+    "/favorites/{favId}": {
+      "schema": { "$ref": "#/entities/FavoriteRecord" },
+      "description": "User favorite profile bookmarks."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "COTTAGE",
+  "description": "COTTAGE — International dating and social networking platform with real-time translated messaging, live WebRTC voice & video calling, community stories, PayPal memberships, and exclusive admin governance.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
