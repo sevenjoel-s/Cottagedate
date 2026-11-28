@@ -39,8 +39,11 @@
         "phone": { "type": "string", "maxLength": 40 },
         "dateOfBirth": { "type": "string", "maxLength": 32 },
         "role": { "type": "string", "enum": ["user", "admin"] },
+        "adminRoleId": { "type": "string", "maxLength": 64 },
         "paymentStatus": { "type": "string", "enum": ["unpaid", "pending", "paid"] },
         "membershipTier": { "type": "string", "enum": ["free", "gold", "platinum", "vip"] },
+        "activePlanId": { "type": "string", "maxLength": 128 },
+        "activeSubscriptionId": { "type": "string", "maxLength": 128 },
         "freeMessagesUsed": { "type": "integer" },
         "coins": { "type": "integer" },
         "referredBy": { "type": "string", "maxLength": 128 },
@@ -64,6 +67,41 @@
       },
       "required": ["uid", "email", "createdAt"]
     },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Customizable RBAC role definition for COTTAGE administrators.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 400 },
+        "permissions": { "type": "array" },
+        "isSystem": { "type": "boolean" },
+        "updatedBy": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "description", "permissions", "isSystem", "createdAt", "updatedAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Assigned administrator user with explicit role and granular permissions.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 200 },
+        "displayName": { "type": "string", "maxLength": 80 },
+        "roleId": { "type": "string", "maxLength": 64 },
+        "roleName": { "type": "string", "maxLength": 80 },
+        "permissions": { "type": "array" },
+        "isActive": { "type": "boolean" },
+        "requireStepUpAuth": { "type": "boolean" },
+        "assignedBy": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "roleId", "roleName", "permissions", "isActive", "requireStepUpAuth", "createdAt", "updatedAt"]
+    },
     "AdminSessionLock": {
       "title": "AdminSessionLock",
       "description": "Single active admin session lock ensuring only one admin enters at a time.",
@@ -80,7 +118,7 @@
     },
     "AppSettings": {
       "title": "AppSettings",
-      "description": "General platform settings managed exclusively by the active admin.",
+      "description": "Legacy general platform settings synced with platformSettings.",
       "type": "object",
       "properties": {
         "maintenanceMode": { "type": "boolean" },
@@ -96,6 +134,286 @@
         "updatedBy": { "type": "string", "maxLength": 128 }
       },
       "required": ["maintenanceMode", "registrationOpen", "requirePaymentAfterVerify", "freeMessageLimit", "translatorEnabled", "defaultLanguage", "paypalLink", "paypalHostedButtonId", "updatedAt"]
+    },
+    "PlatformSettings": {
+      "title": "PlatformSettings",
+      "description": "Complete editable platform branding, localization, policies, SEO, and operational settings.",
+      "type": "object",
+      "properties": {
+        "siteName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "tagline": { "type": "string", "maxLength": 200 },
+        "description": { "type": "string", "maxLength": 600 },
+        "logoUrl": { "type": "string", "maxLength": 1000 },
+        "appIconUrl": { "type": "string", "maxLength": 1000 },
+        "faviconUrl": { "type": "string", "maxLength": 1000 },
+        "contactEmail": { "type": "string", "maxLength": 200 },
+        "supportPhone": { "type": "string", "maxLength": 60 },
+        "socialLinks": { "type": "object" },
+        "primaryColor": { "type": "string", "maxLength": 20 },
+        "secondaryColor": { "type": "string", "maxLength": 20 },
+        "accentColor": { "type": "string", "maxLength": 20 },
+        "defaultTheme": { "type": "string", "enum": ["light", "dark"] },
+        "maintenanceMode": { "type": "boolean" },
+        "maintenanceMessage": { "type": "string", "maxLength": 400 },
+        "registrationOpen": { "type": "boolean" },
+        "requireEmailVerification": { "type": "boolean" },
+        "requirePaymentAfterVerify": { "type": "boolean" },
+        "freeMessageLimit": { "type": "integer" },
+        "translatorEnabled": { "type": "boolean" },
+        "defaultLanguage": { "type": "string", "maxLength": 16 },
+        "supportedLanguages": { "type": "array" },
+        "defaultCurrency": { "type": "string", "maxLength": 10 },
+        "supportedCurrencies": { "type": "array" },
+        "etbPerUsdRate": { "type": "number" },
+        "timezone": { "type": "string", "maxLength": 64 },
+        "minimumAge": { "type": "integer" },
+        "emailNotificationsEnabled": { "type": "boolean" },
+        "pushNotificationsEnabled": { "type": "boolean" },
+        "renewalReminderDays": { "type": "integer" },
+        "termsContent": { "type": "string", "maxLength": 6000 },
+        "privacyContent": { "type": "string", "maxLength": 6000 },
+        "communityGuidelines": { "type": "string", "maxLength": 6000 },
+        "seoTitle": { "type": "string", "maxLength": 160 },
+        "seoDescription": { "type": "string", "maxLength": 400 },
+        "seoOgImage": { "type": "string", "maxLength": 1000 },
+        "seoIndexingEnabled": { "type": "boolean" },
+        "paypalLink": { "type": "string", "maxLength": 500 },
+        "paypalHostedButtonId": { "type": "string", "maxLength": 128 },
+        "inviteMessage": { "type": "string", "maxLength": 500 },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 200 }
+      },
+      "required": ["siteName", "maintenanceMode", "registrationOpen", "requirePaymentAfterVerify", "freeMessageLimit", "translatorEnabled", "defaultLanguage", "minimumAge", "paypalLink", "paypalHostedButtonId", "updatedAt"]
+    },
+    "PricingPlan": {
+      "title": "PricingPlan",
+      "description": "Dynamic membership pricing plan managed by admins.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "tierKey": { "type": "string", "enum": ["free", "gold", "platinum", "vip"] },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "audience": { "type": "string", "maxLength": 140 },
+        "description": { "type": "string", "maxLength": 400 },
+        "billingCycle": { "type": "string", "enum": ["daily", "weekly", "monthly", "quarterly", "yearly"] },
+        "currency": { "type": "string", "enum": ["USD", "ETB", "EUR", "GBP", "KES", "AED"] },
+        "price": { "type": "number" },
+        "etbPrice": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "isFeatured": { "type": "boolean" },
+        "sortOrder": { "type": "integer" },
+        "freeTrialEnabled": { "type": "boolean" },
+        "trialDays": { "type": "integer" },
+        "promoLabel": { "type": "string", "maxLength": 80 },
+        "promoDiscountPercent": { "type": "number" },
+        "promoExpiresAt": { "type": "string", "maxLength": 64 },
+        "taxPercent": { "type": "number" },
+        "serviceFeePercent": { "type": "number" },
+        "processingFeePercent": { "type": "number" },
+        "processingFeeFixed": { "type": "number" },
+        "autoRenewDefault": { "type": "boolean" },
+        "renewalPolicy": { "type": "string", "maxLength": 400 },
+        "cancellationPolicy": { "type": "string", "maxLength": 400 },
+        "refundPolicy": { "type": "string", "maxLength": 400 },
+        "refundWindowDays": { "type": "integer" },
+        "applyPriceChangesToExisting": { "type": "string", "enum": ["grandfathered", "with_notice_consent"] },
+        "features": { "type": "array" },
+        "lastEditedBy": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "tierKey", "name", "billingCycle", "currency", "price", "etbPrice", "isActive", "sortOrder", "freeTrialEnabled", "trialDays", "taxPercent", "serviceFeePercent", "processingFeePercent", "processingFeeFixed", "autoRenewDefault", "refundWindowDays", "applyPriceChangesToExisting", "features", "createdAt", "updatedAt"]
+    },
+    "CouponCode": {
+      "title": "CouponCode",
+      "description": "Promotional discount coupon code for pricing plans.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "code": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "description": { "type": "string", "maxLength": 200 },
+        "discountType": { "type": "string", "enum": ["percent", "fixed"] },
+        "discountValue": { "type": "number" },
+        "currency": { "type": "string", "enum": ["USD", "ETB", "EUR", "GBP", "KES", "AED"] },
+        "maxUses": { "type": "integer" },
+        "usedCount": { "type": "integer" },
+        "validUntil": { "type": "string", "maxLength": 64 },
+        "applicablePlanIds": { "type": "array" },
+        "isActive": { "type": "boolean" },
+        "createdBy": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "code", "discountType", "discountValue", "currency", "maxUses", "usedCount", "applicablePlanIds", "isActive", "createdAt", "updatedAt"]
+    },
+    "PaymentGatewayConfig": {
+      "title": "PaymentGatewayConfig",
+      "description": "Public gateway routing metadata (no secrets stored in Firestore).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "provider": { "type": "string", "enum": ["paypal", "chapa", "telebirr", "ebirr", "cbe_birr", "custom"] },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "enabled": { "type": "boolean" },
+        "mode": { "type": "string", "enum": ["sandbox", "live"] },
+        "supportedCurrencies": { "type": "array" },
+        "merchantId": { "type": "string", "maxLength": 200 },
+        "publicKey": { "type": "string", "maxLength": 300 },
+        "hostedLink": { "type": "string", "maxLength": 500 },
+        "hostedButtonId": { "type": "string", "maxLength": 128 },
+        "accountNumber": { "type": "string", "maxLength": 128 },
+        "webhookUrl": { "type": "string", "maxLength": 500 },
+        "secretEnvKeys": { "type": "array" },
+        "supportsRefunds": { "type": "boolean" },
+        "supportsWebhooks": { "type": "boolean" },
+        "instructions": { "type": "string", "maxLength": 600 },
+        "updatedBy": { "type": "string", "maxLength": 200 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "provider", "displayName", "enabled", "mode", "supportedCurrencies", "secretEnvKeys", "supportsRefunds", "supportsWebhooks", "updatedAt"]
+    },
+    "SubscriptionRecord": {
+      "title": "SubscriptionRecord",
+      "description": "Member subscription lifecycle record with locked historical price.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "uid": { "type": "string", "maxLength": 128 },
+        "userEmail": { "type": "string", "maxLength": 200 },
+        "userName": { "type": "string", "maxLength": 80 },
+        "planId": { "type": "string", "maxLength": 128 },
+        "planName": { "type": "string", "maxLength": 80 },
+        "tierKey": { "type": "string", "enum": ["free", "gold", "platinum", "vip"] },
+        "billingCycle": { "type": "string", "enum": ["daily", "weekly", "monthly", "quarterly", "yearly"] },
+        "currency": { "type": "string", "enum": ["USD", "ETB", "EUR", "GBP", "KES", "AED"] },
+        "lockedPrice": { "type": "number" },
+        "status": { "type": "string", "enum": ["active", "trialing", "past_due", "suspended", "cancelled", "expired"] },
+        "autoRenew": { "type": "boolean" },
+        "priceChangeConsentStatus": { "type": "string", "enum": ["grandfathered", "pending_consent", "accepted"] },
+        "gateway": { "type": "string", "enum": ["paypal", "chapa", "telebirr", "ebirr", "cbe_birr", "custom", "admin_manual"] },
+        "currentPeriodStart": { "type": "string", "format": "date-time" },
+        "currentPeriodEnd": { "type": "string", "format": "date-time" },
+        "trialEndsAt": { "type": "string", "format": "date-time" },
+        "cancelledAt": { "type": "string", "format": "date-time" },
+        "cancelReason": { "type": "string", "maxLength": 300 },
+        "lastPaymentId": { "type": "string", "maxLength": 128 },
+        "updatedBy": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "userEmail", "planId", "planName", "tierKey", "billingCycle", "currency", "lockedPrice", "status", "autoRenew", "priceChangeConsentStatus", "gateway", "createdAt", "updatedAt"]
+    },
+    "PaymentRecord": {
+      "title": "PaymentRecord",
+      "description": "Verified or pending payment transaction ledger preserving historical amounts.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "idempotencyKey": { "type": "string", "maxLength": 128 },
+        "uid": { "type": "string", "maxLength": 128 },
+        "userEmail": { "type": "string", "maxLength": 200 },
+        "userName": { "type": "string", "maxLength": 80 },
+        "subscriptionId": { "type": "string", "maxLength": 128 },
+        "planId": { "type": "string", "maxLength": 128 },
+        "planName": { "type": "string", "maxLength": 80 },
+        "tierKey": { "type": "string", "enum": ["free", "gold", "platinum", "vip"] },
+        "gateway": { "type": "string", "enum": ["paypal", "chapa", "telebirr", "ebirr", "cbe_birr", "custom", "admin_manual"] },
+        "gatewayTxId": { "type": "string", "maxLength": 160 },
+        "currency": { "type": "string", "enum": ["USD", "ETB", "EUR", "GBP", "KES", "AED"] },
+        "baseAmount": { "type": "number" },
+        "discountAmount": { "type": "number" },
+        "couponCode": { "type": "string", "maxLength": 32 },
+        "taxAmount": { "type": "number" },
+        "serviceFeeAmount": { "type": "number" },
+        "processingFeeAmount": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "refundedAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "completed", "failed", "refunded", "partially_refunded"] },
+        "verificationMethod": { "type": "string", "enum": ["server_api", "webhook", "admin_verified"] },
+        "verifiedBy": { "type": "string", "maxLength": 200 },
+        "receiptNumber": { "type": "string", "maxLength": 64 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "idempotencyKey", "uid", "userEmail", "planId", "planName", "tierKey", "gateway", "gatewayTxId", "currency", "baseAmount", "discountAmount", "taxAmount", "serviceFeeAmount", "processingFeeAmount", "totalAmount", "refundedAmount", "status", "verificationMethod", "receiptNumber", "createdAt", "updatedAt"]
+    },
+    "RefundRecord": {
+      "title": "RefundRecord",
+      "description": "Immutable refund record issued by authorized finance/super admins.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "paymentId": { "type": "string", "maxLength": 128 },
+        "subscriptionId": { "type": "string", "maxLength": 128 },
+        "uid": { "type": "string", "maxLength": 128 },
+        "userEmail": { "type": "string", "maxLength": 200 },
+        "gateway": { "type": "string", "enum": ["paypal", "chapa", "telebirr", "ebirr", "cbe_birr", "custom", "admin_manual"] },
+        "gatewayRefundId": { "type": "string", "maxLength": 160 },
+        "currency": { "type": "string", "enum": ["USD", "ETB", "EUR", "GBP", "KES", "AED"] },
+        "amount": { "type": "number" },
+        "reason": { "type": "string", "minLength": 2, "maxLength": 400 },
+        "status": { "type": "string", "enum": ["processed", "pending", "failed"] },
+        "issuedBy": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "paymentId", "uid", "userEmail", "gateway", "currency", "amount", "reason", "status", "issuedBy", "createdAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable administrative audit trail recording actor, action, old/new values, and timestamp.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "actorEmail": { "type": "string", "maxLength": 200 },
+        "actorRole": { "type": "string", "maxLength": 80 },
+        "action": { "type": "string", "maxLength": 120 },
+        "targetType": { "type": "string", "enum": ["pricingPlan", "coupon", "platformSettings", "paymentGateway", "subscription", "payment", "refund", "adminRole", "adminUser", "user", "report", "supportTicket"] },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "summary": { "type": "string", "maxLength": 400 },
+        "oldValue": { "type": "string", "maxLength": 2000 },
+        "newValue": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "actorUid", "actorEmail", "actorRole", "action", "targetType", "targetId", "summary", "createdAt"]
+    },
+    "UserNotification": {
+      "title": "UserNotification",
+      "description": "Targeted user notification for subscription, payment, renewal, refund, and support updates.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "targetUid": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "type": { "type": "string", "enum": ["subscription", "payment", "renewal_reminder", "refund", "support", "system"] },
+        "read": { "type": "boolean" },
+        "actionPage": { "type": "string", "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "targetUid", "title", "body", "type", "read", "createdAt"]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "Member support request handled by Support Admin and Super Admin.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "uid": { "type": "string", "maxLength": 128 },
+        "userEmail": { "type": "string", "maxLength": 200 },
+        "userName": { "type": "string", "maxLength": 80 },
+        "subject": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "category": { "type": "string", "enum": ["billing", "account", "safety", "technical", "other"] },
+        "priority": { "type": "string", "enum": ["low", "medium", "high"] },
+        "status": { "type": "string", "enum": ["open", "in_progress", "resolved", "closed"] },
+        "message": { "type": "string", "minLength": 2, "maxLength": 2000 },
+        "adminReply": { "type": "string", "maxLength": 2000 },
+        "assignedTo": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "userEmail", "subject", "category", "priority", "status", "message", "createdAt", "updatedAt"]
     },
     "AdminMessage": {
       "title": "AdminMessage",
@@ -219,15 +537,21 @@
     },
     "PaymentSubmission": {
       "title": "PaymentSubmission",
-      "description": "PayPal payment receipt/transaction submission awaiting or receiving verification.",
+      "description": "Payment verification submission awaiting or receiving confirmation.",
       "type": "object",
       "properties": {
         "id": { "type": "string", "maxLength": 128 },
         "uid": { "type": "string", "maxLength": 128 },
         "userEmail": { "type": "string", "maxLength": 200 },
         "userName": { "type": "string", "maxLength": 80 },
-        "plan": { "type": "string", "enum": ["gold", "platinum", "vip"] },
+        "plan": { "type": "string", "enum": ["free", "gold", "platinum", "vip"] },
+        "planId": { "type": "string", "maxLength": 128 },
+        "planName": { "type": "string", "maxLength": 80 },
+        "gateway": { "type": "string", "enum": ["paypal", "chapa", "telebirr", "ebirr", "cbe_birr", "custom"] },
+        "currency": { "type": "string", "enum": ["USD", "ETB", "EUR", "GBP", "KES", "AED"] },
+        "couponCode": { "type": "string", "maxLength": 32 },
         "amountUsd": { "type": "number" },
+        "totalAmount": { "type": "number" },
         "paypalTransactionId": { "type": "string", "minLength": 4, "maxLength": 120 },
         "notes": { "type": "string", "maxLength": 500 },
         "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
@@ -289,13 +613,61 @@
       "schema": { "$ref": "#/entities/AdminRecord" },
       "description": "Authorized admin records."
     },
+    "/adminRoles/{roleId}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Customizable RBAC role definitions."
+    },
+    "/adminUsers/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin user assignments and granular permission overrides."
+    },
     "/admin_session/{lockId}": {
       "schema": { "$ref": "#/entities/AdminSessionLock" },
       "description": "Exclusive single-admin active session lock."
     },
     "/app_settings/{settingId}": {
       "schema": { "$ref": "#/entities/AppSettings" },
-      "description": "Platform general settings controlled by admin."
+      "description": "Legacy platform settings synced with platformSettings."
+    },
+    "/platformSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/PlatformSettings" },
+      "description": "Comprehensive platform branding, localization, policy, and SEO settings."
+    },
+    "/pricingPlans/{planId}": {
+      "schema": { "$ref": "#/entities/PricingPlan" },
+      "description": "Dynamic membership pricing plans managed by administrators."
+    },
+    "/coupons/{couponId}": {
+      "schema": { "$ref": "#/entities/CouponCode" },
+      "description": "Promotional discount coupon codes."
+    },
+    "/paymentGateways/{gatewayId}": {
+      "schema": { "$ref": "#/entities/PaymentGatewayConfig" },
+      "description": "Public gateway routing configuration (zero secrets)."
+    },
+    "/subscriptions/{subscriptionId}": {
+      "schema": { "$ref": "#/entities/SubscriptionRecord" },
+      "description": "Member subscription lifecycle and grandfathered price records."
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/PaymentRecord" },
+      "description": "Verified and pending payment transaction ledger."
+    },
+    "/refunds/{refundId}": {
+      "schema": { "$ref": "#/entities/RefundRecord" },
+      "description": "Immutable refund records."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable administrative audit logs."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/UserNotification" },
+      "description": "Targeted user notifications."
+    },
+    "/supportTickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportTicket" },
+      "description": "User support and billing tickets."
     },
     "/admin_messages/{messageId}": {
       "schema": { "$ref": "#/entities/AdminMessage" },
@@ -327,7 +699,7 @@
     },
     "/payment_submissions/{submissionId}": {
       "schema": { "$ref": "#/entities/PaymentSubmission" },
-      "description": "User PayPal payment submissions for membership unlock."
+      "description": "User payment submissions for membership verification."
     },
     "/reports/{reportId}": {
       "schema": { "$ref": "#/entities/SafetyReport" },

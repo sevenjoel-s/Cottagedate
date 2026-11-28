@@ -14,6 +14,7 @@ import {
   where,
 } from 'firebase/firestore';
 import {
+  Bell,
   LogOut,
   Search,
   Share2,
@@ -29,15 +30,23 @@ import {
 } from './firebase';
 import {
   AdminMessage,
+  AdminUser,
   AppPage,
   AppSettings,
   CallSession,
   MatchRecord,
+  PaymentGatewayConfig,
+  PaymentRecord,
+  PricingPlan,
   PrivateAccount,
   PublicProfile,
+  SubscriptionRecord,
+  SupportTicket,
   SwipeAction,
   UILanguage,
+  UserNotification,
 } from './types';
+import { DEFAULT_PLATFORM_SETTINGS } from './utils/adminDefaults';
 import { t, UI_LANGUAGES } from './utils/i18n';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AuthModal } from './components/AuthModal';
@@ -56,23 +65,11 @@ import { AdminDashboard } from './components/AdminDashboard';
 import { PaymentGateModal, PersistentPaymentBar } from './components/PaymentGateModal';
 import { ShareInviteModal } from './components/ShareInviteModal';
 
-const DEFAULT_SETTINGS: AppSettings = {
-  maintenanceMode: false,
-  registrationOpen: true,
-  requirePaymentAfterVerify: true,
-  freeMessageLimit: 3,
-  translatorEnabled: true,
-  defaultLanguage: 'en',
-  paypalLink: 'https://www.paypal.com/ncp/payment/E5UA4KSL9FVFU',
-  paypalHostedButtonId: 'E5UA4KSL9FVFU',
-  inviteMessage:
-    'Join me on COTTAGE — an international dating & social network with live chat translation and video calls!',
-};
-
 function MainApp() {
   const [authReady, setAuthReady] = useState(false);
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [account, setAccount] = useState<PrivateAccount | null>(null);
+  const [adminUserRecord, setAdminUserRecord] = useState<AdminUser | null>(null);
   const [myProfile, setMyProfile] = useState<PublicProfile | null>(null);
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
 
@@ -81,7 +78,15 @@ function MainApp() {
     return p || 'home';
   });
   const [uiLang, setUiLang] = useState<UILanguage>('en');
-  const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
+  const [settings, setSettings] = useState<AppSettings>(DEFAULT_PLATFORM_SETTINGS);
+
+  const [pricingPlans, setPricingPlans] = useState<PricingPlan[]>([]);
+  const [paymentGateways, setPaymentGateways] = useState<PaymentGatewayConfig[]>([]);
+  const [mySubscriptions, setMySubscriptions] = useState<SubscriptionRecord[]>([]);
+  const [myPayments, setMyPayments] = useState<PaymentRecord[]>([]);
+  const [mySupportTickets, setMySupportTickets] = useState<SupportTicket[]>([]);
+  const [myNotifications, setMyNotifications] = useState<UserNotification[]>([]);
+  const [showNotifPanel, setShowNotifPanel] = useState(false);
 
   const [profiles, setProfiles] = useState<PublicProfile[]>([]);
   const [matches, setMatches] = useState<MatchRecord[]>([]);
@@ -104,28 +109,81 @@ function MainApp() {
 
   const shownVerifyPopupRef = useRef(false);
 
-  // Sync RTL direction when Arabic is active
+  // Sync RTL direction & dynamic SEO / branding metadata
   useEffect(() => {
     const langMeta = UI_LANGUAGES.find((l) => l.code === uiLang);
     document.documentElement.dir = langMeta?.dir || 'ltr';
     document.documentElement.lang = uiLang;
   }, [uiLang]);
 
-  // Load general platform settings on boot
   useEffect(() => {
-    const loadSettings = async () => {
-      try {
-        const snap = await getDoc(doc(db, 'app_settings', 'general'));
+    const title = settings.seoTitle || `${settings.siteName || 'COTTAGE'} — ${settings.tagline || ''}`;
+    if (title) document.title = title;
+
+    const desc = settings.seoDescription || settings.description;
+    if (desc) {
+      const metaDesc = document.querySelector<HTMLMetaElement>('meta[name="description"]');
+      if (metaDesc) metaDesc.content = desc;
+    }
+
+    if (settings.faviconUrl) {
+      let link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+      if (!link) {
+        link = document.createElement('link');
+        link.rel = 'icon';
+        document.head.appendChild(link);
+      }
+      link.href = settings.faviconUrl;
+    }
+  }, [
+    settings.seoTitle,
+    settings.seoDescription,
+    settings.siteName,
+    settings.tagline,
+    settings.description,
+    settings.faviconUrl,
+  ]);
+
+  // Public real-time listeners for platformSettings & active pricingPlans
+  useEffect(() => {
+    const unsubPlatform = onSnapshot(
+      doc(db, 'platformSettings', 'general'),
+      (snap) => {
         if (snap.exists()) {
           const data = snap.data() as AppSettings;
-          setSettings({ ...DEFAULT_SETTINGS, ...data });
-          if (data.defaultLanguage) setUiLang(data.defaultLanguage);
+          setSettings((prev) => ({ ...DEFAULT_PLATFORM_SETTINGS, ...prev, ...data }));
         }
-      } catch {
-        // Use defaults if uncreated
-      }
+      },
+      () => {}
+    );
+
+    const unsubLegacy = onSnapshot(
+      doc(db, 'app_settings', 'general'),
+      (snap) => {
+        if (snap.exists()) {
+          const data = snap.data() as Partial<AppSettings>;
+          setSettings((prev) => ({ ...prev, ...data }));
+        }
+      },
+      () => {}
+    );
+
+    const unsubPlans = onSnapshot(
+      query(collection(db, 'pricingPlans'), where('isActive', '==', true)),
+      (snap) => {
+        const list = snap.docs
+          .map((d) => d.data() as PricingPlan)
+          .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+        setPricingPlans(list);
+      },
+      () => {}
+    );
+
+    return () => {
+      unsubPlatform();
+      unsubLegacy();
+      unsubPlans();
     };
-    void loadSettings();
   }, []);
 
   // Auth listener
@@ -135,24 +193,38 @@ function MainApp() {
       setAuthReady(true);
       if (!user) {
         setAccount(null);
+        setAdminUserRecord(null);
         setMyProfile(null);
         setNeedsOnboarding(false);
         setProfiles([]);
         setMatches([]);
+        setMySubscriptions([]);
+        setMyPayments([]);
+        setMySupportTickets([]);
+        setMyNotifications([]);
         setActiveCall(null);
         shownVerifyPopupRef.current = false;
         return;
       }
 
       try {
+        const adminSnap = await getDoc(doc(db, 'adminUsers', user.uid)).catch(() => null);
+        const adminRecord =
+          adminSnap && adminSnap.exists() ? (adminSnap.data() as AdminUser) : null;
+        setAdminUserRecord(adminRecord);
+
+        const isStaff =
+          (isAuthorizedAdminEmail(user.email) || Boolean(adminRecord?.isActive)) &&
+          user.emailVerified;
+
         const accSnap = await getDoc(doc(db, 'accounts', user.uid));
         if (!accSnap.exists()) {
-          // If authorized admin signs in for first time, provision admin account automatically
-          if (isAuthorizedAdminEmail(user.email) && user.emailVerified) {
+          if (isStaff) {
             await setDoc(doc(db, 'accounts', user.uid), {
               uid: user.uid,
               email: user.email || '',
               role: 'admin',
+              adminRoleId: adminRecord?.roleId || 'super_admin',
               paymentStatus: 'paid',
               membershipTier: 'vip',
               freeMessagesUsed: 0,
@@ -175,7 +247,7 @@ function MainApp() {
           setNeedsOnboarding(false);
           setShowAuthModal(false);
           const accData = accSnap.data() as PrivateAccount;
-          if (accData.role === 'admin' && isAuthorizedAdminEmail(user.email)) {
+          if ((accData.role === 'admin' && isAuthorizedAdminEmail(user.email)) || adminRecord?.isActive) {
             setPage('admin');
           }
         }
@@ -187,7 +259,7 @@ function MainApp() {
     return () => unsub();
   }, []);
 
-  // Real-time Firestore subscriptions once authenticated & onboarded
+  // Real-time Firestore subscriptions once authenticated
   useEffect(() => {
     if (!authReady || !firebaseUser) return;
     const uid = firebaseUser.uid;
@@ -200,7 +272,6 @@ function MainApp() {
           setAccount(data);
           if (data.preferredLanguage) setUiLang(data.preferredLanguage);
 
-          // Trigger payment popup once after registration & verification if unpaid
           if (
             data.role !== 'admin' &&
             data.profileCompleted &&
@@ -217,6 +288,14 @@ function MainApp() {
       (err) => handleFirestoreError(err, OperationType.GET, `accounts/${uid}`)
     );
 
+    const unsubAdminUser = onSnapshot(
+      doc(db, 'adminUsers', uid),
+      (snap) => {
+        setAdminUserRecord(snap.exists() ? (snap.data() as AdminUser) : null);
+      },
+      () => {}
+    );
+
     const unsubMyProf = onSnapshot(
       doc(db, 'profiles', uid),
       (snap) => {
@@ -224,12 +303,9 @@ function MainApp() {
           setMyProfile(snap.data() as PublicProfile);
         }
       },
-      () => {
-        // Admin intentionally has no public discovery profile
-      }
+      () => {}
     );
 
-    // Public discovery profiles (strictly where isHidden == false so admin is NEVER visible on user side)
     const unsubProfiles = onSnapshot(
       query(collection(db, 'profiles'), where('isHidden', '==', false)),
       (snap) => {
@@ -238,7 +314,46 @@ function MainApp() {
       (err) => handleFirestoreError(err, OperationType.LIST, 'profiles')
     );
 
-    // Matches
+    const unsubGateways = onSnapshot(
+      query(collection(db, 'paymentGateways'), where('enabled', '==', true)),
+      (snap) => {
+        setPaymentGateways(snap.docs.map((d) => d.data() as PaymentGatewayConfig));
+      },
+      () => {}
+    );
+
+    const unsubSubs = onSnapshot(
+      query(collection(db, 'subscriptions'), where('uid', '==', uid)),
+      (snap) => {
+        setMySubscriptions(snap.docs.map((d) => d.data() as SubscriptionRecord));
+      },
+      () => {}
+    );
+
+    const unsubPays = onSnapshot(
+      query(collection(db, 'payments'), where('uid', '==', uid)),
+      (snap) => {
+        setMyPayments(snap.docs.map((d) => d.data() as PaymentRecord));
+      },
+      () => {}
+    );
+
+    const unsubTickets = onSnapshot(
+      query(collection(db, 'supportTickets'), where('uid', '==', uid)),
+      (snap) => {
+        setMySupportTickets(snap.docs.map((d) => d.data() as SupportTicket));
+      },
+      () => {}
+    );
+
+    const unsubNotifs = onSnapshot(
+      query(collection(db, 'notifications'), where('targetUid', '==', uid)),
+      (snap) => {
+        setMyNotifications(snap.docs.map((d) => d.data() as UserNotification));
+      },
+      () => {}
+    );
+
     const unsubMatches = onSnapshot(
       query(collection(db, 'matches'), where('participants', 'array-contains', uid)),
       (snap) => {
@@ -247,7 +362,6 @@ function MainApp() {
       (err) => handleFirestoreError(err, OperationType.LIST, 'matches')
     );
 
-    // Swipes sent & received
     const unsubSwipesSent = onSnapshot(
       query(collection(db, 'swipes'), where('fromUid', '==', uid)),
       (snap) => {
@@ -277,7 +391,6 @@ function MainApp() {
       (err) => handleFirestoreError(err, OperationType.LIST, 'swipes')
     );
 
-    // Favorites
     const unsubFavs = onSnapshot(
       query(collection(db, 'favorites'), where('ownerId', '==', uid)),
       (snap) => {
@@ -286,7 +399,6 @@ function MainApp() {
       (err) => handleFirestoreError(err, OperationType.LIST, 'favorites')
     );
 
-    // Blocks
     const unsubBlocks = onSnapshot(
       query(collection(db, 'blocks'), where('blockerId', '==', uid)),
       (snap) => {
@@ -295,7 +407,6 @@ function MainApp() {
       (err) => handleFirestoreError(err, OperationType.LIST, 'blocks')
     );
 
-    // Admin Announcements & Direct Messages
     const unsubAdminMsgs = onSnapshot(
       query(
         collection(db, 'admin_messages'),
@@ -306,7 +417,6 @@ function MainApp() {
         setAdminMessages(snap.docs.map((d) => d.data() as AdminMessage));
       },
       () => {
-        // Fallback if composite index for or+orderBy is warming up
         const qSimple = query(
           collection(db, 'admin_messages'),
           where('targetUid', '==', 'ALL')
@@ -317,14 +427,6 @@ function MainApp() {
       }
     );
 
-    // App Settings real-time listener
-    const unsubSettings = onSnapshot(doc(db, 'app_settings', 'general'), (snap) => {
-      if (snap.exists()) {
-        setSettings((prev) => ({ ...prev, ...(snap.data() as AppSettings) }));
-      }
-    });
-
-    // Incoming & active WebRTC Calls
     const unsubCalls = onSnapshot(
       query(
         collection(db, 'calls'),
@@ -340,15 +442,20 @@ function MainApp() {
 
     return () => {
       unsubAcc();
+      unsubAdminUser();
       unsubMyProf();
       unsubProfiles();
+      unsubGateways();
+      unsubSubs();
+      unsubPays();
+      unsubTickets();
+      unsubNotifs();
       unsubMatches();
       unsubSwipesSent();
       unsubSwipesReceived();
       unsubFavs();
       unsubBlocks();
       unsubAdminMsgs();
-      unsubSettings();
       unsubCalls();
     };
   }, [authReady, firebaseUser?.uid, settings.requirePaymentAfterVerify]);
@@ -388,8 +495,20 @@ function MainApp() {
 
   const isAdminUser =
     Boolean(firebaseUser) &&
-    account?.role === 'admin' &&
-    isAuthorizedAdminEmail(firebaseUser?.email);
+    ((account?.role === 'admin' && isAuthorizedAdminEmail(firebaseUser?.email)) ||
+      Boolean(adminUserRecord?.isActive && firebaseUser?.emailVerified));
+
+  const unreadNotifsCount = myNotifications.filter((n) => !n.read).length;
+
+  const handleMarkNotifRead = async (n: UserNotification) => {
+    if (!n.read) {
+      await updateDoc(doc(db, 'notifications', n.id), { read: true }).catch(() => {});
+    }
+    if (n.actionPage) {
+      setShowNotifPanel(false);
+      handleNavigate(n.actionPage);
+    }
+  };
 
   const handleOpenChatWith = async (other: PublicProfile) => {
     if (!firebaseUser) {
@@ -407,7 +526,7 @@ function MainApp() {
           userA: sorted[0],
           userB: sorted[1],
           participants: sorted,
-          lastMessage: 'Connected on COTTAGE',
+          lastMessage: `Connected on ${settings.siteName || 'COTTAGE'}`,
           lastMessageAt: serverTimestamp(),
           createdAt: serverTimestamp(),
         });
@@ -474,20 +593,26 @@ function MainApp() {
   // Maintenance mode gate for non-admins
   if (settings.maintenanceMode && !isAdminUser) {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-center space-y-4">
+      <div className="min-h-screen bg-[#F8F7FC] flex flex-col items-center justify-center p-6 text-center space-y-4">
         <img
-          src="/assets/aistudio/Cottage_Dating_logo-removebg-preview_d931e52e.png"
-          alt="COTTAGE"
+          src={
+            settings.logoUrl ||
+            '/assets/aistudio/Cottage_Dating_logo-removebg-preview_d931e52e.png'
+          }
+          alt={settings.siteName || 'COTTAGE'}
           className="h-16 object-contain"
         />
-        <h1 className="text-2xl font-bold text-slate-900">COTTAGE Scheduled Maintenance</h1>
+        <h1 className="text-2xl font-bold text-[#222033]">
+          {settings.siteName || 'COTTAGE'} Scheduled Maintenance
+        </h1>
         <p className="text-sm text-slate-600 max-w-md">
-          We are performing brief platform updates. Please check back shortly.
+          {settings.maintenanceMessage ||
+            'We are performing brief platform updates. Please check back shortly.'}
         </p>
         <button
           type="button"
           onClick={() => setShowAuthModal(true)}
-          className="text-xs font-semibold text-indigo-800 hover:underline cursor-pointer"
+          className="text-xs font-semibold text-[#5B3CC4] hover:underline cursor-pointer"
         >
           Administrator Sign In
         </button>
@@ -503,23 +628,39 @@ function MainApp() {
     );
   }
 
+  // Render full-bleed Admin Control Center when on admin route
+  if (page === 'admin' && isAdminUser && firebaseUser) {
+    return (
+      <AdminDashboard
+        adminUid={firebaseUser.uid}
+        adminEmail={firebaseUser.email || ''}
+        adminUserRecord={adminUserRecord}
+        settings={settings}
+        onExitAdmin={() => setPage('home')}
+      />
+    );
+  }
+
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50">
-      {/* Strict 3-Zone Top Navigation Bar: Brand — Nav Links (with Home, no How It Works) — Primary Action */}
+    <div className="min-h-screen flex flex-col bg-[#F8F7FC]">
+      {/* Strict 3-Zone Top Navigation Bar */}
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
           {/* Zone 1: Brand Wordmark */}
           <button
             type="button"
             onClick={() => handleNavigate('home')}
-            className="flex items-center gap-2.5 text-xl font-extrabold tracking-tight text-indigo-950 whitespace-nowrap shrink-0 cursor-pointer"
+            className="flex items-center gap-2.5 text-xl font-extrabold tracking-tight text-[#222033] whitespace-nowrap shrink-0 cursor-pointer"
           >
             <img
-              src="/assets/aistudio/Cottage_Dating_App_icon-removebg-preview_b4e69f69.png"
-              alt="COTTAGE"
+              src={
+                settings.appIconUrl ||
+                '/assets/aistudio/Cottage_Dating_App_icon-removebg-preview_b4e69f69.png'
+              }
+              alt={settings.siteName || 'COTTAGE'}
               className="w-8 h-8 rounded-lg object-contain"
             />
-            <span>COTTAGE</span>
+            <span>{settings.siteName || 'COTTAGE'}</span>
           </button>
 
           {/* Zone 2: Single-line Navigation Links */}
@@ -538,8 +679,8 @@ function MainApp() {
                 onClick={() => handleNavigate(item.id as AppPage)}
                 className={`whitespace-nowrap shrink-0 transition-colors cursor-pointer pb-0.5 ${
                   page === item.id
-                    ? 'text-indigo-950 font-semibold border-b-2 border-rose-600'
-                    : 'hover:text-slate-950'
+                    ? 'text-[#222033] font-semibold border-b-2 border-[#F36B8F]'
+                    : 'hover:text-[#222033]'
                 }`}
               >
                 {item.label}
@@ -548,7 +689,7 @@ function MainApp() {
           </nav>
 
           {/* Zone 3: Primary Action & Utility Controls */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2 shrink-0 relative">
             <select
               value={uiLang}
               onChange={(e) => setUiLang(e.target.value as UILanguage)}
@@ -580,11 +721,27 @@ function MainApp() {
                 >
                   <Share2 className="w-4 h-4" />
                 </button>
+                {myNotifications.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowNotifPanel((s) => !s)}
+                    aria-label="Notifications"
+                    className="p-2 rounded-lg text-slate-600 hover:bg-slate-100 relative cursor-pointer"
+                  >
+                    <Bell className="w-4 h-4" />
+                    {unreadNotifsCount > 0 && (
+                      <span className="absolute -top-0.5 -right-0.5 text-[10px] font-extrabold text-white bg-[#F36B8F] rounded-full w-4 h-4 flex items-center justify-center tabular-nums">
+                        {unreadNotifsCount}
+                      </span>
+                    )}
+                  </button>
+                )}
+
                 {isAdminUser ? (
                   <button
                     type="button"
                     onClick={() => handleNavigate('admin')}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-900 text-white text-xs font-semibold hover:bg-indigo-800 whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#5B3CC4] text-white text-xs font-semibold hover:bg-[#4b2fb0] whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <Shield className="w-3.5 h-3.5" />
                     {t(uiLang, 'admin')}
@@ -593,7 +750,7 @@ function MainApp() {
                   <button
                     type="button"
                     onClick={() => handleNavigate('profile')}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 text-slate-900 text-xs font-semibold hover:bg-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 text-[#222033] text-xs font-semibold hover:bg-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <UserIcon className="w-3.5 h-3.5" />
                     {t(uiLang, 'profile')}
@@ -603,7 +760,7 @@ function MainApp() {
                   type="button"
                   onClick={handleSignOut}
                   aria-label="Sign out"
-                  className="p-2 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                  className="p-2 rounded-lg text-slate-500 hover:text-[#F36B8F] hover:bg-rose-50 cursor-pointer"
                 >
                   <LogOut className="w-4 h-4" />
                 </button>
@@ -612,10 +769,32 @@ function MainApp() {
               <button
                 type="button"
                 onClick={() => setShowAuthModal(true)}
-                className="px-4 py-2 rounded-xl bg-indigo-900 text-white text-xs font-semibold hover:bg-indigo-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-[#5B3CC4] text-white text-xs font-semibold hover:bg-[#4b2fb0] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {t(uiLang, 'signIn')}
               </button>
+            )}
+
+            {/* Notifications Popover */}
+            {showNotifPanel && myNotifications.length > 0 && (
+              <div className="absolute right-0 top-12 w-80 bg-white border border-slate-200 rounded-2xl shadow-xl p-3 space-y-2 z-50">
+                <div className="text-xs font-bold text-[#222033] px-1">Notifications</div>
+                <div className="max-h-64 overflow-y-auto divide-y divide-slate-100">
+                  {myNotifications.slice(0, 8).map((n) => (
+                    <button
+                      key={n.id}
+                      type="button"
+                      onClick={() => void handleMarkNotifRead(n)}
+                      className={`w-full text-left p-2 rounded-lg hover:bg-slate-50 space-y-0.5 cursor-pointer ${
+                        !n.read ? 'bg-[#5B3CC4]/5' : ''
+                      }`}
+                    >
+                      <div className="text-xs font-bold text-[#222033]">{n.title}</div>
+                      <div className="text-[11px] text-slate-600">{n.body}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
             )}
           </div>
         </div>
@@ -629,7 +808,7 @@ function MainApp() {
                 type="button"
                 onClick={() => handleNavigate(id)}
                 className={`px-3 py-1.5 rounded-lg whitespace-nowrap shrink-0 cursor-pointer ${
-                  page === id ? 'bg-indigo-900 text-white' : 'text-slate-600'
+                  page === id ? 'bg-[#5B3CC4] text-white' : 'text-slate-600'
                 }`}
               >
                 {t(uiLang, id)}
@@ -639,7 +818,7 @@ function MainApp() {
         </div>
       </header>
 
-      {/* Non-Dismissible Persistent Payment Bar (never removed until paymentStatus === 'paid') */}
+      {/* Non-Dismissible Persistent Payment Bar */}
       <PersistentPaymentBar
         account={account}
         settings={settings}
@@ -648,8 +827,8 @@ function MainApp() {
 
       {/* Suspended Account Notice */}
       {account?.suspended && (
-        <div className="bg-rose-600 text-white text-center py-2.5 px-4 text-xs font-semibold">
-          Your account is currently suspended by COTTAGE Administration. Please contact support.
+        <div className="bg-[#F36B8F] text-white text-center py-2.5 px-4 text-xs font-semibold">
+          Your account is currently suspended by {settings.siteName || 'COTTAGE'} Administration. Please contact support.
         </div>
       )}
 
@@ -720,6 +899,8 @@ function MainApp() {
             account={account}
             displayName={myProfile?.displayName || firebaseUser?.displayName || ''}
             settings={settings}
+            plans={pricingPlans}
+            gateways={paymentGateways}
             onRequireSignIn={() => setShowAuthModal(true)}
           />
         )}
@@ -730,19 +911,13 @@ function MainApp() {
             profile={myProfile}
             blockedUids={blockedUids}
             profilesById={profilesById}
+            subscriptions={mySubscriptions}
+            payments={myPayments}
+            supportTickets={mySupportTickets}
             uiLang={uiLang}
             onChangeUiLang={setUiLang}
             onOpenInvite={() => setShowInviteModal(true)}
             onOpenMembership={() => setPage('membership')}
-          />
-        )}
-
-        {page === 'admin' && isAdminUser && firebaseUser && (
-          <AdminDashboard
-            adminUid={firebaseUser.uid}
-            adminEmail={firebaseUser.email || ''}
-            settings={settings}
-            onExitAdmin={() => setPage('home')}
           />
         )}
 
@@ -751,11 +926,11 @@ function MainApp() {
           page === 'blog' ||
           page === 'privacy' ||
           page === 'terms') && (
-          <BlogAndPublicPages page={page} onNavigate={handleNavigate} />
+          <BlogAndPublicPages page={page} settings={settings} onNavigate={handleNavigate} />
         )}
       </main>
 
-      {/* Beautiful Gradient Footer */}
+      {/* Footer */}
       <Footer
         onNavigate={handleNavigate}
         onOpenInvite={() => setShowInviteModal(true)}
@@ -797,6 +972,8 @@ function MainApp() {
         account={account}
         displayName={myProfile?.displayName || firebaseUser?.displayName || ''}
         settings={settings}
+        plans={pricingPlans}
+        gateways={paymentGateways}
         onClose={() => setPayModalState((s) => ({ ...s, open: false }))}
       />
 

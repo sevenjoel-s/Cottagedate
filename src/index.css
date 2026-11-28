@@ -1,15 +1,26 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
   :root {
     --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+    --cottage-primary: #5B3CC4;
+    --cottage-secondary: #F36B8F;
+    --cottage-accent: #FFB45C;
+    --cottage-bg: #F8F7FC;
+    --cottage-dark: #222033;
   }
 
   body {
     font-family: var(--font-body);
-    color: #0f172a;
-    background-color: #f8fafc;
+    color: #222033;
+    background-color: #F8F7FC;
+  }
+
+  .dark body {
+    color: #F8F7FC;
+    background-color: #161422;
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -23,4 +34,17 @@
 
 .text-balance {
   text-wrap: balance;
+}
+
+@media print {
+  header,
+  footer,
+  aside,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
 }

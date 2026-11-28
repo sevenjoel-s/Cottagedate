@@ -1,6 +1,6 @@
 import React from 'react';
 import { CreditCard, Lock, X } from 'lucide-react';
-import { AppSettings, PrivateAccount } from '../types';
+import { AppSettings, PaymentGatewayConfig, PricingPlan, PrivateAccount } from '../types';
 import { PayPalHostedCheckout } from './PayPalHostedCheckout';
 
 interface PersistentPaymentBarProps {
@@ -9,11 +9,6 @@ interface PersistentPaymentBarProps {
   onOpenPayModal: () => void;
 }
 
-/**
- * Non-dismissible persistent payment bar shown whenever a verified non-admin user
- * has not completed payment (`paymentStatus !== 'paid'`).
- * Never removes itself until payment is verified (`paymentStatus === 'paid'`).
- */
 export const PersistentPaymentBar: React.FC<PersistentPaymentBarProps> = ({
   account,
   settings,
@@ -30,26 +25,29 @@ export const PersistentPaymentBar: React.FC<PersistentPaymentBarProps> = ({
     <div
       role="region"
       aria-label="Membership payment required"
-      className="bg-gradient-to-r from-indigo-950 via-purple-900 to-rose-700 text-white px-4 py-2.5 border-b border-white/15"
+      className="bg-gradient-to-r from-[#222033] via-[#5B3CC4] to-[#F36B8F] text-white px-4 py-2.5 border-b border-white/15"
     >
       <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 text-xs sm:text-sm font-medium">
-          <Lock className="w-4 h-4 text-amber-300 shrink-0" />
+          <Lock className="w-4 h-4 text-[#FFB45C] shrink-0" />
           <span>
             {account.paymentStatus === 'pending'
-              ? 'Payment confirmation pending admin approval — complete or verify your PayPal membership to remove this bar.'
+              ? 'Payment confirmation pending verification — complete or verify your membership to remove this bar.'
               : reachedLimit
-              ? `You have reached your ${limit} free chat messages. Complete PayPal payment to continue chatting and remove this notice.`
-              : `Account verified — complete membership payment via PayPal to unlock unlimited messaging (${Math.max(0, limit - account.freeMessagesUsed)} free messages left).`}
+              ? `You have reached your ${limit} free chat messages. Complete membership checkout to continue chatting and remove this notice.`
+              : `Account verified — complete membership checkout to unlock unlimited messaging (${Math.max(
+                  0,
+                  limit - account.freeMessagesUsed
+                )} free messages left).`}
           </span>
         </div>
         <button
           type="button"
           onClick={onOpenPayModal}
-          className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-amber-400 text-slate-950 text-xs font-bold hover:bg-amber-300 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#FFB45C] text-[#222033] text-xs font-bold hover:bg-amber-300 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
         >
           <CreditCard className="w-3.5 h-3.5" />
-          Pay with PayPal
+          Activate Membership
         </button>
       </div>
     </div>
@@ -62,6 +60,8 @@ interface PaymentGateModalProps {
   account: PrivateAccount | null;
   displayName: string;
   settings: AppSettings;
+  plans: PricingPlan[];
+  gateways: PaymentGatewayConfig[];
   onClose: () => void;
 }
 
@@ -71,6 +71,8 @@ export const PaymentGateModal: React.FC<PaymentGateModalProps> = ({
   account,
   displayName,
   settings,
+  plans,
+  gateways,
   onClose,
 }) => {
   if (!isOpen || !account || account.role === 'admin') return null;
@@ -90,30 +92,31 @@ export const PaymentGateModal: React.FC<PaymentGateModalProps> = ({
         </button>
 
         <div className="space-y-1.5 mb-5 pr-8">
-          <div className="text-xs font-semibold text-rose-600 uppercase tracking-wide">
+          <div className="text-xs font-semibold text-[#F36B8F] uppercase tracking-wide">
             {reason === 'chat_limit'
               ? `${limit}-Message Free Trial Reached`
               : reason === 'verified'
               ? 'Registration Verified — Activate Membership'
-              : 'COTTAGE Membership Checkout'}
+              : `${settings.siteName || 'COTTAGE'} Membership Checkout`}
           </div>
-          <h2 className="text-xl font-bold text-slate-900">
+          <h2 className="text-xl font-bold text-[#222033]">
             {reason === 'chat_limit'
               ? 'Unlock Unlimited Messaging & Voice/Video Calls'
-              : 'Complete PayPal Payment to Unlock Full Access'}
+              : 'Complete Checkout to Unlock Full Access'}
           </h2>
           <p className="text-sm text-slate-600">
             {reason === 'chat_limit'
-              ? `You have sent ${account.freeMessagesUsed} of ${limit} free messages. Complete your PayPal checkout below to continue chatting. Until paid, the payment message bar stays active.`
-              : 'Welcome to COTTAGE! Complete your membership payment via PayPal below to unlock unlimited global chat, translation, and calls.'}
+              ? `You have sent ${account.freeMessagesUsed} of ${limit} free messages. Complete checkout below to continue chatting. Until verified, the payment notice stays active.`
+              : 'Welcome! Choose your plan and payment gateway below to unlock unlimited global chat, translation, and calls.'}
           </p>
         </div>
 
         <PayPalHostedCheckout
           account={account}
           displayName={displayName}
-          paypalLink={settings.paypalLink}
-          hostedButtonId={settings.paypalHostedButtonId}
+          settings={settings}
+          plans={plans}
+          gateways={gateways}
         />
       </div>
     </div>

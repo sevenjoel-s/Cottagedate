@@ -63,9 +63,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     e.preventDefault();
     if (!pendingUser) return;
 
+    const minAge = Math.max(18, Number(settings.minimumAge || 18));
     const numericAge = parseInt(age, 10);
-    if (isNaN(numericAge) || numericAge < 18 || numericAge > 120) {
-      setError('You must be 18 or older to join COTTAGE.');
+    if (isNaN(numericAge) || numericAge < minAge || numericAge > 120) {
+      setError(`You must be ${minAge} or older to join ${settings.siteName || 'COTTAGE'}.`);
       return;
     }
     if (!displayName.trim() || !country.trim()) {
@@ -163,12 +164,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         {!needsOnboarding ? (
           <div className="text-center space-y-5 py-3">
             <img
-              src="/assets/aistudio/Cottage_Dating_logo-removebg-preview_d931e52e.png"
-              alt="COTTAGE"
+              src={
+                settings.logoUrl ||
+                '/assets/aistudio/Cottage_Dating_logo-removebg-preview_d931e52e.png'
+              }
+              alt={settings.siteName || 'COTTAGE'}
               className="h-16 mx-auto object-contain"
             />
             <div className="space-y-1.5">
-              <h2 className="text-2xl font-bold text-slate-900">Welcome to COTTAGE</h2>
+              <h2 className="text-2xl font-bold text-slate-900">
+                Welcome to {settings.siteName || 'COTTAGE'}
+              </h2>
               <p className="text-sm text-slate-600">
                 Sign in with your verified Google account to discover global matches, translate chats live, and join voice & video calls.
               </p>
@@ -200,13 +206,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               Continue with Google
             </button>
             <p className="text-xs text-slate-500">
-              18+ international community · Verified identity & privacy protection
+              {Math.max(18, Number(settings.minimumAge || 18))}+ international community · Verified identity & privacy protection
             </p>
           </div>
         ) : (
           <form onSubmit={handleCompleteOnboarding} className="space-y-4">
             <div className="space-y-1">
-              <h2 className="text-xl font-bold text-slate-900">Complete Your COTTAGE Profile</h2>
+              <h2 className="text-xl font-bold text-slate-900">
+                Complete Your {settings.siteName || 'COTTAGE'} Profile
+              </h2>
               <p className="text-xs text-slate-600">
                 Your Google account ({pendingUser?.email}) is verified. Tell the community about yourself.
               </p>
@@ -231,10 +239,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Age (18+)</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Age ({Math.max(18, Number(settings.minimumAge || 18))}+)
+                </label>
                 <input
                   type="number"
-                  min={18}
+                  min={Math.max(18, Number(settings.minimumAge || 18))}
                   max={120}
                   required
                   value={age}
