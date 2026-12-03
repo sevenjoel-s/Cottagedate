@@ -138,6 +138,23 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         });
       }
 
+      // Dispatch confirmation email when newly registered email is unverified
+      if (!pendingUser.emailVerified) {
+        try {
+          const idToken = await pendingUser.getIdToken();
+          void fetch('/api/email/verification/send', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${idToken}`,
+            },
+            body: JSON.stringify({ displayName: displayName.trim() }),
+          }).catch(() => {});
+        } catch {
+          // Non-blocking
+        }
+      }
+
       onCompleted();
     } catch (err) {
       setError('Could not complete registration. Please check your details.');
@@ -148,14 +165,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white rounded-2xl border border-slate-200 max-w-lg w-full p-6 shadow-2xl relative my-8">
+    <div className="fixed inset-0 z-50 bg-[#1A1210]/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+      <div className="bg-white rounded-2xl border border-stone-200 max-w-lg w-full p-6 shadow-2xl relative my-8">
         {!needsOnboarding && (
           <button
             type="button"
             onClick={onClose}
             aria-label="Close sign in"
-            className="absolute top-4 right-4 p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+            className="absolute top-4 right-4 p-2 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-100 cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -172,11 +189,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               className="h-16 mx-auto object-contain"
             />
             <div className="space-y-1.5">
-              <h2 className="text-2xl font-bold text-slate-900">
+              <h2 className="text-2xl font-bold text-[#2A1C19]">
                 Welcome to {settings.siteName || 'COTTAGE'}
               </h2>
-              <p className="text-sm text-slate-600">
-                Sign in with your verified Google account to discover global matches, translate chats live, and join voice & video calls.
+              <p className="text-sm text-stone-600">
+                Sign in with your verified Google account to start on our Free Plan, discover global matches, translate chats live, and join voice & video calls.
               </p>
             </div>
 
@@ -196,7 +213,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               type="button"
               onClick={handleGoogleLogin}
               disabled={loading}
-              className="w-full py-3 px-5 rounded-xl bg-indigo-900 text-white font-semibold text-sm hover:bg-indigo-800 disabled:opacity-50 transition-colors inline-flex items-center justify-center gap-2.5 cursor-pointer"
+              className="w-full py-3 px-5 rounded-xl bg-[#B43E46] text-white font-semibold text-sm hover:bg-[#963138] disabled:opacity-50 transition-colors inline-flex items-center justify-center gap-2.5 cursor-pointer"
             >
               {loading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -205,17 +222,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               )}
               Continue with Google
             </button>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-stone-500">
               {Math.max(18, Number(settings.minimumAge || 18))}+ international community · Verified identity & privacy protection
             </p>
           </div>
         ) : (
           <form onSubmit={handleCompleteOnboarding} className="space-y-4">
             <div className="space-y-1">
-              <h2 className="text-xl font-bold text-slate-900">
+              <h2 className="text-xl font-bold text-[#2A1C19]">
                 Complete Your {settings.siteName || 'COTTAGE'} Profile
               </h2>
-              <p className="text-xs text-slate-600">
+              <p className="text-xs text-stone-600">
                 Your Google account ({pendingUser?.email}) is verified. Tell the community about yourself.
               </p>
             </div>
@@ -226,20 +243,20 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               </div>
             )}
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Display Name</label>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">Display Name</label>
                 <input
                   type="text"
                   required
                   maxLength={80}
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-stone-700 mb-1">
                   Age ({Math.max(18, Number(settings.minimumAge || 18))}+)
                 </label>
                 <input
@@ -249,18 +266,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   required
                   value={age}
                   onChange={(e) => setAge(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm tabular-nums"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm tabular-nums"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Gender</label>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">Gender</label>
                 <select
                   value={gender}
                   onChange={(e) => setGender(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm bg-white"
                 >
                   <option value="Woman">Woman</option>
                   <option value="Man">Man</option>
@@ -268,11 +285,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Looking For</label>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">Looking For</label>
                 <select
                   value={lookingFor}
                   onChange={(e) => setLookingFor(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm bg-white"
                 >
                   <option value="Everyone">Everyone</option>
                   <option value="Women">Women</option>
@@ -281,20 +298,20 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">City</label>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">City</label>
                 <input
                   type="text"
                   maxLength={80}
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
                   placeholder="e.g. Addis Ababa"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Country</label>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">Country</label>
                 <input
                   type="text"
                   required
@@ -302,28 +319,28 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   value={country}
                   onChange={(e) => setCountry(e.target.value)}
                   placeholder="e.g. Ethiopia"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Languages</label>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">Languages</label>
                 <input
                   type="text"
                   value={languages}
                   onChange={(e) => setLanguages(e.target.value)}
                   placeholder="English, Amharic"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Intent</label>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">Intent</label>
                 <select
                   value={intent}
                   onChange={(e) => setIntent(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm bg-white"
                 >
                   <option value="Serious Relationship">Serious Relationship</option>
                   <option value="Long-Term & Travel Partner">Long-Term & Travel Partner</option>
@@ -334,31 +351,31 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Interests (comma separated)</label>
+              <label className="block text-xs font-semibold text-stone-700 mb-1">Interests (comma separated)</label>
               <input
                 type="text"
                 value={interests}
                 onChange={(e) => setInterests(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Bio</label>
+              <label className="block text-xs font-semibold text-stone-700 mb-1">Bio</label>
               <textarea
                 rows={2}
                 maxLength={800}
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
                 placeholder="Share what brings you to COTTAGE..."
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm"
               />
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 rounded-xl bg-indigo-900 text-white font-semibold text-sm hover:bg-indigo-800 disabled:opacity-50 transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-3 rounded-xl bg-[#B43E46] text-white font-semibold text-sm hover:bg-[#963138] disabled:opacity-50 transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               {loading && <Loader2 className="w-4 h-4 animate-spin" />}
               Verify & Enter COTTAGE

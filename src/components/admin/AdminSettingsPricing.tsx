@@ -273,12 +273,43 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
         action: 'SEED_STARTER_PLANS',
         targetType: 'pricingPlan',
         targetId: 'starter_bundle',
-        summary: 'Initialized editable starter subscription plans (Gold, Premium, Platinum).',
+        summary: 'Initialized editable starter subscription plans (Free, Gold, Premium, Platinum).',
       });
-      notify('success', 'Starter pricing plans saved to Firestore.');
+      notify('success', 'Starter pricing plans (including Free Plan) saved to Firestore.');
     } catch (err) {
       notify('error', 'Failed to initialize starter pricing plans.');
       handleFirestoreError(err, OperationType.CREATE, 'pricingPlans');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSeedFreePlan = async () => {
+    if (!canEditPricing || !effectiveUid) return;
+    const freeStarter = STARTER_PRICING_PLANS.find((p) => p.tierKey === 'free');
+    if (!freeStarter) return;
+    setSaving(true);
+    try {
+      await setDoc(doc(db, 'pricingPlans', freeStarter.id), {
+        ...freeStarter,
+        lastEditedBy: effectiveEmail,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      await recordAuditLog({
+        actorUid: effectiveUid,
+        actorEmail: effectiveEmail,
+        actorRole: adminRoleName,
+        action: 'CREATE_PRICING_PLAN',
+        targetType: 'pricingPlan',
+        targetId: freeStarter.id,
+        summary: 'Added editable Free Plan ($0) to Firestore pricingPlans.',
+        newValue: { name: freeStarter.name, price: 0, tierKey: 'free' },
+      });
+      notify('success', 'Free Plan ($0) added to Firestore pricingPlans.');
+    } catch (err) {
+      notify('error', 'Failed to add Free Plan.');
+      handleFirestoreError(err, OperationType.CREATE, `pricingPlans/${freeStarter.id}`);
     } finally {
       setSaving(false);
     }
@@ -549,7 +580,7 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
           className={`px-4 py-3 rounded-xl text-xs font-semibold flex items-center justify-between ${
             localToast.type === 'success'
               ? 'bg-emerald-600 text-white'
-              : 'bg-[#F36B8F] text-white'
+              : 'bg-[#E86F52] text-white'
           }`}
         >
           <span>{localToast.msg}</span>
@@ -565,16 +596,16 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
       )}
 
       {/* Header & Controls */}
-      <div className="bg-white dark:bg-[#222033] border border-slate-200 dark:border-white/10 rounded-2xl p-4 sm:p-5 space-y-4">
+      <div className="bg-white dark:bg-[#2A1C19] border border-stone-200 dark:border-white/10 rounded-2xl p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-bold text-[#222033] dark:text-white flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-[#5B3CC4]" />
+            <h2 className="text-base font-bold text-[#2A1C19] dark:text-white flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-[#B43E46]" />
               Subscription Pricing Plans
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+            <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 tabular-nums">
               {plans.length} total · {activeCount} active in Firestore{' '}
-              <code className="font-mono text-[11px] text-[#5B3CC4] dark:text-[#FFB45C]">
+              <code className="font-mono text-[11px] text-[#B43E46] dark:text-[#F4A259]">
                 pricingPlans
               </code>
             </p>
@@ -587,15 +618,25 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
                   type="button"
                   disabled={saving}
                   onClick={handleSeedStarterPlans}
-                  className="px-3.5 py-2 rounded-xl border border-[#5B3CC4] text-[#5B3CC4] dark:text-[#FFB45C] dark:border-[#FFB45C] text-xs font-semibold hover:bg-[#5B3CC4]/5 cursor-pointer disabled:opacity-50"
+                  className="px-3.5 py-2 rounded-xl border border-[#B43E46] text-[#B43E46] dark:text-[#F4A259] dark:border-[#F4A259] text-xs font-semibold hover:bg-[#B43E46]/5 cursor-pointer disabled:opacity-50"
                 >
-                  Seed Starter Plans ($9.99 / $14.99 / $19.99)
+                  Seed Starter Plans (Free / $9.99 / $14.99 / $19.99)
+                </button>
+              )}
+              {plans.length > 0 && !loading && !plans.some((p) => p.tierKey === 'free') && (
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={handleSeedFreePlan}
+                  className="px-3.5 py-2 rounded-xl border border-[#B43E46] text-[#B43E46] dark:text-[#F4A259] dark:border-[#F4A259] text-xs font-semibold hover:bg-[#B43E46]/5 cursor-pointer disabled:opacity-50"
+                >
+                  + Add Free Plan ($0)
                 </button>
               )}
               <button
                 type="button"
                 onClick={() => openEditor()}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#5B3CC4] hover:bg-[#4b2fb0] text-white text-xs font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#B43E46] hover:bg-[#963138] text-white text-xs font-semibold cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 Add Subscription Plan
@@ -607,19 +648,19 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
         {/* Search & Filters */}
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="relative flex-1 min-w-[200px]">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search plan name, tier, currency..."
-              className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-[#F8F7FC] dark:bg-[#161422] text-xs"
+              className="w-full pl-8 pr-3 py-2 rounded-xl border border-stone-200 dark:border-white/15 bg-[#FBF8F5] dark:bg-[#1A1210] text-xs"
             />
           </div>
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
-            className="px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-[#F8F7FC] dark:bg-[#161422] text-xs font-medium"
+            className="px-3 py-2 rounded-xl border border-stone-200 dark:border-white/15 bg-[#FBF8F5] dark:bg-[#1A1210] text-xs font-medium"
             aria-label="Filter by status"
           >
             <option value="all">All Statuses</option>
@@ -629,7 +670,7 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
           <select
             value={cycleFilter}
             onChange={(e) => setCycleFilter(e.target.value as typeof cycleFilter)}
-            className="px-3 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-[#F8F7FC] dark:bg-[#161422] text-xs font-medium"
+            className="px-3 py-2 rounded-xl border border-stone-200 dark:border-white/15 bg-[#FBF8F5] dark:bg-[#1A1210] text-xs font-medium"
             aria-label="Filter by billing cycle"
           >
             <option value="all">All Billing Cycles</option>
@@ -644,8 +685,8 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
 
       {/* Loading / Error / Empty / Plan Cards */}
       {loading ? (
-        <div className="bg-white dark:bg-[#222033] border border-slate-200 dark:border-white/10 rounded-2xl p-12 flex items-center justify-center gap-2 text-sm text-slate-500">
-          <Loader2 className="w-4 h-4 animate-spin text-[#5B3CC4]" />
+        <div className="bg-white dark:bg-[#2A1C19] border border-stone-200 dark:border-white/10 rounded-2xl p-12 flex items-center justify-center gap-2 text-sm text-stone-500">
+          <Loader2 className="w-4 h-4 animate-spin text-[#B43E46]" />
           Loading pricing plans from Firestore...
         </div>
       ) : fetchError ? (
@@ -653,13 +694,13 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
           {fetchError}
         </div>
       ) : filteredPlans.length === 0 ? (
-        <div className="bg-white dark:bg-[#222033] border border-slate-200 dark:border-white/10 rounded-2xl p-10 text-center space-y-3">
-          <h3 className="text-base font-bold text-[#222033] dark:text-white">
+        <div className="bg-white dark:bg-[#2A1C19] border border-stone-200 dark:border-white/10 rounded-2xl p-10 text-center space-y-3">
+          <h3 className="text-base font-bold text-[#2A1C19] dark:text-white">
             {plans.length === 0
               ? 'No pricing plans configured in Firestore yet'
               : 'No pricing plans match your filter'}
           </h3>
-          <p className="text-sm text-slate-600 dark:text-slate-300 max-w-md mx-auto">
+          <p className="text-sm text-stone-600 dark:text-stone-300 max-w-md mx-auto">
             {plans.length === 0
               ? 'Create a subscription plan or initialize editable starter plans. Changes sync immediately to Firestore pricingPlans.'
               : 'Clear your search query or status filter to view all subscription plans.'}
@@ -670,14 +711,14 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
                 type="button"
                 disabled={saving}
                 onClick={handleSeedStarterPlans}
-                className="px-5 py-2.5 rounded-xl bg-[#5B3CC4] text-white text-xs font-semibold hover:bg-[#4b2fb0] cursor-pointer disabled:opacity-50"
+                className="px-5 py-2.5 rounded-xl bg-[#B43E46] text-white text-xs font-semibold hover:bg-[#963138] cursor-pointer disabled:opacity-50"
               >
                 Initialize Starter Plans
               </button>
               <button
                 type="button"
                 onClick={() => openEditor()}
-                className="px-5 py-2.5 rounded-xl border border-slate-300 dark:border-white/15 text-xs font-semibold cursor-pointer"
+                className="px-5 py-2.5 rounded-xl border border-stone-300 dark:border-white/15 text-xs font-semibold cursor-pointer"
               >
                 Create Custom Plan
               </button>
@@ -689,51 +730,51 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
           {filteredPlans.map((p) => (
             <div
               key={p.id}
-              className={`bg-white dark:bg-[#222033] border rounded-2xl p-5 flex flex-col justify-between space-y-4 ${
+              className={`bg-white dark:bg-[#2A1C19] border rounded-2xl p-5 flex flex-col justify-between space-y-4 ${
                 p.isActive
-                  ? 'border-slate-200 dark:border-white/10'
-                  : 'border-dashed border-slate-300 dark:border-white/15 opacity-75'
+                  ? 'border-stone-200 dark:border-white/10'
+                  : 'border-dashed border-stone-300 dark:border-white/15 opacity-75'
               }`}
             >
               <div className="space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                    <div className="text-xs font-medium text-stone-500 dark:text-stone-400">
                       {p.tierKey.toUpperCase()} · {p.billingCycle} ·{' '}
                       <span className={p.isActive ? 'text-emerald-600 font-semibold' : 'text-amber-600'}>
                         {p.isActive ? 'Active' : 'Inactive'}
                       </span>
                     </div>
-                    <h3 className="text-lg font-bold text-[#222033] dark:text-white mt-0.5 flex items-center gap-1.5">
+                    <h3 className="text-lg font-bold text-[#2A1C19] dark:text-white mt-0.5 flex items-center gap-1.5">
                       <span>{p.name}</span>
                       {p.isFeatured && (
-                        <Star className="w-3.5 h-3.5 text-[#FFB45C] fill-[#FFB45C] shrink-0" />
+                        <Star className="w-3.5 h-3.5 text-[#F4A259] fill-[#F4A259] shrink-0" />
                       )}
                     </h3>
                   </div>
                   {p.promoLabel && (
-                    <span className="text-[11px] font-semibold text-[#F36B8F]">
+                    <span className="text-[11px] font-semibold text-[#E86F52]">
                       {p.promoLabel}
                     </span>
                   )}
                 </div>
 
                 {p.description && (
-                  <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">
+                  <p className="text-xs text-stone-500 dark:text-stone-400 line-clamp-2">
                     {p.description}
                   </p>
                 )}
 
                 <div className="flex items-baseline gap-2">
-                  <span className="text-2xl font-extrabold text-[#5B3CC4] dark:text-[#FFB45C] tabular-nums">
+                  <span className="text-2xl font-extrabold text-[#B43E46] dark:text-[#F4A259] tabular-nums">
                     {formatMoney(p.price, p.currency)}
                   </span>
-                  <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                  <span className="text-xs text-stone-500 dark:text-stone-400 tabular-nums">
                     / {p.billingCycle} · ETB {(p.etbPrice || 0).toLocaleString()}
                   </span>
                 </div>
 
-                <div className="text-xs text-slate-600 dark:text-slate-300 space-y-1">
+                <div className="text-xs text-stone-600 dark:text-stone-300 space-y-1">
                   <div>
                     Trial:{' '}
                     <strong className="tabular-nums">
@@ -757,7 +798,7 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
                   </div>
                 </div>
 
-                <ul className="space-y-1.5 pt-2 border-t border-slate-100 dark:border-white/10 text-xs text-slate-600 dark:text-slate-300">
+                <ul className="space-y-1.5 pt-2 border-t border-stone-100 dark:border-white/10 text-xs text-stone-600 dark:text-stone-300">
                   {(p.features || []).slice(0, 4).map((f) => (
                     <li key={f} className="flex items-start gap-1.5">
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
@@ -768,11 +809,11 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
               </div>
 
               {canEditPricing && (
-                <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-100 dark:border-white/10">
+                <div className="flex items-center justify-between gap-2 pt-3 border-t border-stone-100 dark:border-white/10">
                   <button
                     type="button"
                     onClick={() => openEditor(p)}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#F8F7FC] dark:bg-white/10 text-xs font-semibold text-[#222033] dark:text-white hover:bg-slate-200/70 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#FBF8F5] dark:bg-white/10 text-xs font-semibold text-[#2A1C19] dark:text-white hover:bg-stone-200/70 cursor-pointer"
                   >
                     <Edit3 className="w-3.5 h-3.5" />
                     Edit
@@ -782,10 +823,10 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
                       type="button"
                       onClick={() => handleToggleFeatured(p)}
                       title={p.isFeatured ? 'Unfeature plan' : 'Mark as featured'}
-                      className={`p-1.5 rounded-lg border border-slate-200 dark:border-white/15 cursor-pointer ${
+                      className={`p-1.5 rounded-lg border border-stone-200 dark:border-white/15 cursor-pointer ${
                         p.isFeatured
-                          ? 'text-[#FFB45C] bg-[#FFB45C]/10'
-                          : 'text-slate-400 hover:text-[#FFB45C]'
+                          ? 'text-[#F4A259] bg-[#F4A259]/10'
+                          : 'text-stone-400 hover:text-[#F4A259]'
                       }`}
                     >
                       <Star className="w-3.5 h-3.5" />
@@ -793,7 +834,7 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
                     <button
                       type="button"
                       onClick={() => handleTogglePlanActive(p)}
-                      className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 cursor-pointer"
+                      className="px-2.5 py-1.5 rounded-lg border border-stone-200 dark:border-white/15 text-xs font-semibold text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-white/5 cursor-pointer"
                     >
                       {p.isActive ? 'Deactivate' : 'Activate'}
                     </button>
@@ -801,7 +842,7 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
                       type="button"
                       onClick={() => handleRequestDeletePlan(p)}
                       aria-label={`Delete ${p.name}`}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-[#F36B8F] cursor-pointer"
+                      className="p-1.5 rounded-lg text-stone-400 hover:text-[#E86F52] cursor-pointer"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -818,16 +859,16 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
           <form
             onSubmit={handlePlanSubmit}
-            className="bg-white dark:bg-[#222033] border border-slate-200 dark:border-white/10 rounded-2xl max-w-3xl w-full p-6 shadow-2xl space-y-5 my-8 max-h-[90vh] overflow-y-auto"
+            className="bg-white dark:bg-[#2A1C19] border border-stone-200 dark:border-white/10 rounded-2xl max-w-3xl w-full p-6 shadow-2xl space-y-5 my-8 max-h-[90vh] overflow-y-auto"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-bold text-[#222033] dark:text-white">
+              <h3 className="text-lg font-bold text-[#2A1C19] dark:text-white">
                 {isNewPlan ? 'Add Subscription Plan' : `Edit Plan: ${editingPlan.name}`}
               </h3>
               <button
                 type="button"
                 onClick={() => setEditingPlan(null)}
-                className="text-xs font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-white cursor-pointer"
+                className="text-xs font-semibold text-stone-500 hover:text-stone-800 dark:hover:text-white cursor-pointer"
               >
                 Close
               </button>
@@ -835,7 +876,7 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
 
             <div className="grid sm:grid-cols-3 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
                   Plan Name
                 </label>
                 <input
@@ -845,11 +886,11 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
                   value={editingPlan.name}
                   onChange={(e) => setEditingPlan({ ...editingPlan, name: e.target.value })}
                   placeholder="e.g. Premium Monthly"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
                   Tier Mapping
                 </label>
                 <select
@@ -857,7 +898,7 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
                   onChange={(e) =>
                     setEditingPlan({ ...editingPlan, tierKey: e.target.value as MembershipTier })
                   }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
                 >
                   {TIERS.map((t) => (
                     <option key={t} value={t}>
@@ -867,7 +908,7 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
                   Billing Cycle
                 </label>
                 <select
@@ -878,7 +919,7 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
                       billingCycle: e.target.value as BillingCycle,
                     })
                   }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
                 >
                   {CYCLES.map((c) => (
                     <option key={c} value={c}>
@@ -891,7 +932,7 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
 
             <div className="grid sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
                   Target Audience
                 </label>
                 <input
@@ -900,11 +941,11 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
                   value={editingPlan.audience}
                   onChange={(e) => setEditingPlan({ ...editingPlan, audience: e.target.value })}
                   placeholder="e.g. Most popular for serious matches"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
                   Short Description
                 </label>
                 <input
@@ -913,14 +954,14 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
                   value={editingPlan.description}
                   onChange={(e) => setEditingPlan({ ...editingPlan, description: e.target.value })}
                   placeholder="Summary shown on membership card"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
                 />
               </div>
             </div>
 
             <div className="grid sm:grid-cols-4 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
                   Primary Currency
                 </label>
                 <select
@@ -928,7 +969,7 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
                   onChange={(e) =>
                     setEditingPlan({ ...editingPlan, currency: e.target.value as CurrencyCode })
                   }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
                 >
                   {CURRENCIES.map((c) => (
                     <option key={c} value={c}>
@@ -938,7 +979,7 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
                   Price ({editingPlan.currency})
                 </label>
                 <input
@@ -951,11 +992,11 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
                   onChange={(e) =>
                     setEditingPlan({ ...editingPlan, price: Number(e.target.value) })
                   }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm tabular-nums"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm tabular-nums"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
                   ETB Price (Birr)
                 </label>
                 <input
@@ -968,11 +1009,11 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
                   onChange={(e) =>
                     setEditingPlan({ ...editingPlan, etbPrice: Number(e.target.value) })
                   }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm tabular-nums"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm tabular-nums"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
                   Sort Order
                 </label>
                 <input
@@ -983,26 +1024,26 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
                   onChange={(e) =>
                     setEditingPlan({ ...editingPlan, sortOrder: Number(e.target.value) })
                   }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm tabular-nums"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm tabular-nums"
                 />
               </div>
             </div>
 
             {/* Trial & Promotions */}
-            <div className="grid sm:grid-cols-4 gap-3 pt-2 border-t border-slate-100 dark:border-white/10">
-              <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200 pt-5 cursor-pointer">
+            <div className="grid sm:grid-cols-4 gap-3 pt-2 border-t border-stone-100 dark:border-white/10">
+              <label className="flex items-center gap-2 text-xs font-semibold text-stone-700 dark:text-stone-200 pt-5 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={editingPlan.freeTrialEnabled}
                   onChange={(e) =>
                     setEditingPlan({ ...editingPlan, freeTrialEnabled: e.target.checked })
                   }
-                  className="accent-[#5B3CC4]"
+                  className="accent-[#B43E46]"
                 />
                 Enable Free Trial
               </label>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
                   Trial Days
                 </label>
                 <input
@@ -1014,11 +1055,11 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
                   onChange={(e) =>
                     setEditingPlan({ ...editingPlan, trialDays: Number(e.target.value) })
                   }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm tabular-nums disabled:opacity-50"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm tabular-nums disabled:opacity-50"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
                   Promo Discount %
                 </label>
                 <input
@@ -1033,11 +1074,11 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
                       promoDiscountPercent: Number(e.target.value),
                     })
                   }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm tabular-nums"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm tabular-nums"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
                   Promo Expiry Date
                 </label>
                 <input
@@ -1046,7 +1087,7 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
                   onChange={(e) =>
                     setEditingPlan({ ...editingPlan, promoExpiresAt: e.target.value })
                   }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
                 />
               </div>
             </div>
@@ -1054,7 +1095,7 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
             {/* Taxes & Fees */}
             <div className="grid sm:grid-cols-4 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
                   Tax / VAT %
                 </label>
                 <input
@@ -1066,11 +1107,11 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
                   onChange={(e) =>
                     setEditingPlan({ ...editingPlan, taxPercent: Number(e.target.value) })
                   }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm tabular-nums"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm tabular-nums"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
                   Service Fee %
                 </label>
                 <input
@@ -1085,11 +1126,11 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
                       serviceFeePercent: Number(e.target.value),
                     })
                   }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm tabular-nums"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm tabular-nums"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
                   Processing Fee %
                 </label>
                 <input
@@ -1104,11 +1145,11 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
                       processingFeePercent: Number(e.target.value),
                     })
                   }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm tabular-nums"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm tabular-nums"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
                   Fixed Gateway Fee
                 </label>
                 <input
@@ -1123,7 +1164,7 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
                       processingFeeFixed: Number(e.target.value),
                     })
                   }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm tabular-nums"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm tabular-nums"
                 />
               </div>
             </div>
@@ -1131,7 +1172,7 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
             {/* Policies & Existing Subscribers */}
             <div className="grid sm:grid-cols-3 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
                   Existing Subscribers Policy
                 </label>
                 <select
@@ -1144,14 +1185,14 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
                         | 'with_notice_consent',
                     })
                   }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
                 >
                   <option value="grandfathered">Grandfathered (Never silently re-charge)</option>
                   <option value="with_notice_consent">Require Advance Notice & Consent</option>
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
                   Refund Window (Days)
                 </label>
                 <input
@@ -1165,11 +1206,11 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
                       refundWindowDays: Number(e.target.value),
                     })
                   }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm tabular-nums"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm tabular-nums"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
                   Promo Label / Tag
                 </label>
                 <input
@@ -1178,14 +1219,14 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
                   value={editingPlan.promoLabel || ''}
                   onChange={(e) => setEditingPlan({ ...editingPlan, promoLabel: e.target.value })}
                   placeholder="e.g. Limited Offer"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
                 />
               </div>
             </div>
 
             <div className="grid sm:grid-cols-3 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
                   Renewal Policy
                 </label>
                 <textarea
@@ -1195,11 +1236,11 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
                   onChange={(e) =>
                     setEditingPlan({ ...editingPlan, renewalPolicy: e.target.value })
                   }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-xs"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-xs"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
                   Cancellation Policy
                 </label>
                 <textarea
@@ -1209,11 +1250,11 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
                   onChange={(e) =>
                     setEditingPlan({ ...editingPlan, cancellationPolicy: e.target.value })
                   }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-xs"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-xs"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
                   Refund Policy
                 </label>
                 <textarea
@@ -1223,20 +1264,20 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
                   onChange={(e) =>
                     setEditingPlan({ ...editingPlan, refundPolicy: e.target.value })
                   }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-xs"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-xs"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+              <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
                 Included Features (one per line, max 15)
               </label>
               <textarea
                 rows={3}
                 value={featuresText}
                 onChange={(e) => setFeaturesText(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-xs"
+                className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-xs"
               />
             </div>
 
@@ -1249,7 +1290,7 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
                     onChange={(e) =>
                       setEditingPlan({ ...editingPlan, isActive: e.target.checked })
                     }
-                    className="accent-[#5B3CC4]"
+                    className="accent-[#B43E46]"
                   />
                   Active
                 </label>
@@ -1260,7 +1301,7 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
                     onChange={(e) =>
                       setEditingPlan({ ...editingPlan, isFeatured: e.target.checked })
                     }
-                    className="accent-[#5B3CC4]"
+                    className="accent-[#B43E46]"
                   />
                   Featured
                 </label>
@@ -1271,7 +1312,7 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
                     onChange={(e) =>
                       setEditingPlan({ ...editingPlan, autoRenewDefault: e.target.checked })
                     }
-                    className="accent-[#5B3CC4]"
+                    className="accent-[#B43E46]"
                   />
                   Auto-renew default
                 </label>
@@ -1280,14 +1321,14 @@ export const AdminSettingsPricing: React.FC<AdminSettingsPricingProps> = ({
                 <button
                   type="button"
                   onClick={() => setEditingPlan(null)}
-                  className="px-4 py-2 rounded-xl border border-slate-300 dark:border-white/15 text-xs font-semibold cursor-pointer"
+                  className="px-4 py-2 rounded-xl border border-stone-300 dark:border-white/15 text-xs font-semibold cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-[#5B3CC4] hover:bg-[#4b2fb0] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-[#B43E46] hover:bg-[#963138] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
                 >
                   {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   Save Plan to Firestore

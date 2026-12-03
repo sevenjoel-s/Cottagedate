@@ -11,6 +11,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import {
+  ArrowLeft,
   Ban,
   Check,
   CheckCheck,
@@ -88,6 +89,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
   const [sending, setSending] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [showGifts, setShowGifts] = useState(false);
+  const [mobileShowChat, setMobileShowChat] = useState<boolean>(Boolean(activeMatchId));
 
   // Translation state
   const [targetLang, setTargetLang] = useState<string>(account.preferredLanguage || 'en');
@@ -463,14 +465,18 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
-      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[640px]">
+    <div className="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6">
+      <div className="bg-white border border-stone-200 rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[640px]">
         {/* Left Thread List + Admin Notices */}
-        <aside className="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-slate-200 flex flex-col">
-          <div className="p-4 border-b border-slate-200 flex items-center justify-between">
-            <h2 className="font-bold text-slate-900">Conversations</h2>
+        <aside
+          className={`lg:col-span-4 border-b lg:border-b-0 lg:border-r border-stone-200 flex-col ${
+            mobileShowChat && selectedMatch ? 'hidden lg:flex' : 'flex'
+          }`}
+        >
+          <div className="p-4 border-b border-stone-200 flex items-center justify-between">
+            <h2 className="font-bold text-[#2A1C19]">Conversations</h2>
             {account.role !== 'admin' && account.paymentStatus !== 'paid' && (
-              <span className="text-xs font-semibold text-rose-600 tabular-nums">
+              <span className="text-xs font-semibold text-[#C84B31] tabular-nums">
                 {Math.max(0, limit - account.freeMessagesUsed)}/{limit} free left
               </span>
             )}
@@ -478,24 +484,24 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
 
           {/* Admin Notices */}
           {adminMessages.length > 0 && (
-            <div className="p-3 bg-indigo-50/80 border-b border-indigo-100 space-y-2 max-h-44 overflow-y-auto">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-950">
-                <Megaphone className="w-3.5 h-3.5 text-indigo-700" />
+            <div className="p-3 bg-amber-50/80 border-b border-amber-200/80 space-y-2 max-h-44 overflow-y-auto">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-[#2A1C19]">
+                <Megaphone className="w-3.5 h-3.5 text-[#B43E46]" />
                 <span>Admin Announcements & Alerts</span>
               </div>
               {adminMessages.slice(0, 3).map((am) => (
-                <div key={am.id} className="bg-white rounded-xl p-2.5 border border-indigo-100 text-xs">
-                  <div className="font-semibold text-slate-900">{am.title}</div>
-                  <div className="text-slate-600 mt-0.5">{am.body}</div>
+                <div key={am.id} className="bg-white rounded-xl p-2.5 border border-amber-200/80 text-xs">
+                  <div className="font-semibold text-[#2A1C19]">{am.title}</div>
+                  <div className="text-stone-600 mt-0.5">{am.body}</div>
                 </div>
               ))}
             </div>
           )}
 
           {/* Match Threads */}
-          <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
+          <div className="flex-1 overflow-y-auto divide-y divide-stone-100">
             {visibleMatches.length === 0 ? (
-              <div className="p-6 text-center text-sm text-slate-500">
+              <div className="p-6 text-center text-sm text-stone-500">
                 No conversations yet. Connect with members in Discover to start chatting!
               </div>
             ) : (
@@ -514,9 +520,12 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
                   <button
                     key={m.id}
                     type="button"
-                    onClick={() => onSelectMatch(m.id)}
-                    className={`w-full p-3.5 flex items-center gap-3 text-left transition-colors cursor-pointer ${
-                      active ? 'bg-indigo-50/70' : 'hover:bg-slate-50'
+                    onClick={() => {
+                      onSelectMatch(m.id);
+                      setMobileShowChat(true);
+                    }}
+                    className={`w-full p-3.5 flex items-center gap-3 text-left transition-colors cursor-pointer touch-target ${
+                      active ? 'bg-[#B43E46]/8' : 'hover:bg-stone-50'
                     }`}
                   >
                     <img
@@ -525,11 +534,11 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
                         '/assets/aistudio/Cottage_Dating_App_icon-removebg-preview_b4e69f69.png'
                       }
                       alt={p.displayName}
-                      className="w-11 h-11 rounded-xl object-cover shrink-0 border border-slate-200"
+                      className="w-11 h-11 rounded-xl object-cover shrink-0 border border-stone-200"
                     />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-sm text-slate-900 truncate">
+                        <span className="font-semibold text-sm text-[#2A1C19] truncate">
                           {p.displayName}
                         </span>
                         <OnlineBadge isOnline={p.isOnline} />
@@ -543,11 +552,11 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
                             />
                           ) : (
                             <Check
-                              className="w-3.5 h-3.5 text-slate-400 shrink-0"
+                              className="w-3.5 h-3.5 text-stone-400 shrink-0"
                               aria-label="Last message sent"
                             />
                           ))}
-                        <p className="text-xs text-slate-500 truncate">
+                        <p className="text-xs text-stone-500 truncate">
                           {m.lastMessage || 'Say hello!'}
                         </p>
                       </div>
@@ -560,26 +569,38 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
         </aside>
 
         {/* Right Active Chat Window */}
-        <section className="lg:col-span-8 flex flex-col bg-slate-50/50">
+        <section
+          className={`lg:col-span-8 flex-col bg-[#FBF8F5]/60 ${
+            mobileShowChat && selectedMatch ? 'flex' : 'hidden lg:flex'
+          }`}
+        >
           {selectedMatch && otherProfile ? (
             <>
               {/* Chat Header */}
-              <div className="p-4 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
+              <div className="p-3 sm:p-4 bg-white border-b border-stone-200 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 sm:gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setMobileShowChat(false)}
+                    aria-label="Back to conversations"
+                    className="lg:hidden p-2 rounded-xl border border-stone-200 text-stone-700 hover:bg-stone-100 touch-target cursor-pointer"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                  </button>
                   <img
                     src={
                       otherProfile.photoUrl ||
                       '/assets/aistudio/Cottage_Dating_App_icon-removebg-preview_b4e69f69.png'
                     }
                     alt={otherProfile.displayName}
-                    className="w-10 h-10 rounded-xl object-cover border border-slate-200"
+                    className="w-10 h-10 rounded-xl object-cover border border-stone-200"
                   />
                   <div>
                     <div className="flex items-center gap-2">
-                      <h3 className="font-bold text-slate-900">{otherProfile.displayName}</h3>
+                      <h3 className="font-bold text-[#2A1C19]">{otherProfile.displayName}</h3>
                       <OnlineBadge isOnline={otherProfile.isOnline} />
                     </div>
-                    <div className="flex items-center gap-2 text-xs text-slate-500">
+                    <div className="flex items-center gap-2 text-xs text-stone-500">
                       <span>
                         {otherProfile.city ? `${otherProfile.city}, ` : ''}
                         {otherProfile.country}
@@ -587,7 +608,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
                       {isLastMessageByMe && (
                         <span
                           className={`inline-flex items-center gap-1 font-medium ${
-                            isLastMessageSeen ? 'text-sky-600' : 'text-slate-400'
+                            isLastMessageSeen ? 'text-sky-600' : 'text-stone-400'
                           }`}
                           aria-label={
                             isLastMessageSeen
@@ -599,7 +620,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
                           {isLastMessageSeen ? (
                             <CheckCheck className="w-3.5 h-3.5 text-sky-500" aria-hidden="true" />
                           ) : (
-                            <Check className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+                            <Check className="w-3.5 h-3.5 text-stone-400" aria-hidden="true" />
                           )}
                           <span>{isLastMessageSeen ? 'Seen' : 'Sent'}</span>
                         </span>
@@ -610,13 +631,13 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
 
                 <div className="flex flex-wrap items-center gap-2">
                   {settings.translatorEnabled && (
-                    <div className="flex items-center gap-1.5 bg-slate-100 rounded-xl px-2.5 py-1.5">
-                      <Languages className="w-4 h-4 text-indigo-700" />
+                    <div className="flex items-center gap-1.5 bg-stone-100 rounded-xl px-2.5 py-1.5">
+                      <Languages className="w-4 h-4 text-[#B43E46]" />
                       <select
                         value={targetLang}
                         onChange={(e) => setTargetLang(e.target.value)}
                         aria-label="Chat translation language"
-                        className="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none"
+                        className="bg-transparent text-xs font-semibold text-[#2A1C19] focus:outline-none"
                       >
                         {TRANSLATION_LANGUAGES.map((l) => (
                           <option key={l.code} value={l.code}>
@@ -624,12 +645,12 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
                           </option>
                         ))}
                       </select>
-                      <label className="inline-flex items-center gap-1 text-[11px] text-slate-600 pl-1.5 border-l border-slate-300 cursor-pointer">
+                      <label className="inline-flex items-center gap-1 text-[11px] text-stone-600 pl-1.5 border-l border-stone-300 cursor-pointer">
                         <input
                           type="checkbox"
                           checked={autoTranslate}
                           onChange={(e) => setAutoTranslate(e.target.checked)}
-                          className="accent-indigo-700"
+                          className="accent-[#B43E46]"
                         />
                         Auto
                       </label>
@@ -640,7 +661,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
                     type="button"
                     onClick={() => onStartCall(otherProfile, 'audio')}
                     aria-label="Start Voice Call"
-                    className="p-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer"
+                    className="p-2 rounded-xl border border-stone-200 text-stone-700 hover:bg-stone-100 cursor-pointer"
                   >
                     <Phone className="w-4 h-4" />
                   </button>
@@ -648,7 +669,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
                     type="button"
                     onClick={() => onStartCall(otherProfile, 'video')}
                     aria-label="Start Video Call"
-                    className="p-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer"
+                    className="p-2 rounded-xl border border-stone-200 text-stone-700 hover:bg-stone-100 cursor-pointer"
                   >
                     <Video className="w-4 h-4" />
                   </button>
@@ -656,7 +677,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
                     type="button"
                     onClick={handleBlockUser}
                     title="Block User"
-                    className="p-2 rounded-xl border border-slate-200 text-slate-500 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                    className="p-2 rounded-xl border border-stone-200 text-stone-500 hover:text-[#B43E46] hover:bg-rose-50 cursor-pointer"
                   >
                     <Ban className="w-4 h-4" />
                   </button>
@@ -685,8 +706,8 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
                       <div
                         className={`max-w-[78%] rounded-2xl px-4 py-2.5 text-sm ${
                           isMine
-                            ? 'bg-indigo-900 text-white'
-                            : 'bg-white border border-slate-200 text-slate-900'
+                            ? 'bg-[#B43E46] text-white'
+                            : 'bg-white border border-stone-200 text-[#2A1C19]'
                         }`}
                       >
                         {msg.mediaType === 'image' && msg.mediaUrl && (
@@ -708,7 +729,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
                         )}
                         {msg.mediaType === 'gift' && (
                           <div className="font-semibold flex items-center gap-2">
-                            <Gift className="w-4 h-4 text-amber-400" />
+                            <Gift className="w-4 h-4 text-[#F4A259]" />
                             <span>Sent {msg.giftName}</span>
                           </div>
                         )}
@@ -718,8 +739,8 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
                           <div
                             className={`mt-2 pt-2 border-t text-xs ${
                               isMine
-                                ? 'border-white/20 text-indigo-100'
-                                : 'border-slate-100 text-indigo-800'
+                                ? 'border-white/20 text-rose-100'
+                                : 'border-stone-100 text-[#B43E46]'
                             }`}
                           >
                             <span className="font-semibold">Translated: </span>
@@ -729,7 +750,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
 
                         <div
                           className={`mt-1 flex items-center justify-end gap-1 text-[10px] tabular-nums ${
-                            isMine ? 'text-indigo-200' : 'text-slate-400'
+                            isMine ? 'text-rose-100/80' : 'text-stone-400'
                           }`}
                         >
                           {msg.createdAt &&
@@ -743,15 +764,15 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
                           {isMine && (
                             <span
                               className={`inline-flex items-center gap-0.5 font-medium ${
-                                isMsgRead ? 'text-sky-300' : 'text-indigo-300'
+                                isMsgRead ? 'text-sky-200' : 'text-rose-100/80'
                               }`}
                               title={isMsgRead ? 'Read by recipient' : 'Sent'}
                               aria-label={isMsgRead ? 'Read' : 'Sent'}
                             >
                               {isMsgRead ? (
-                                <CheckCheck className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
+                                <CheckCheck className="w-3.5 h-3.5 text-sky-300" aria-hidden="true" />
                               ) : (
-                                <Check className="w-3.5 h-3.5 text-indigo-300" aria-hidden="true" />
+                                <Check className="w-3.5 h-3.5 text-rose-100/80" aria-hidden="true" />
                               )}
                               <span>{isMsgRead ? 'Read' : 'Sent'}</span>
                             </span>
@@ -762,13 +783,13 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
                       {isLastOutgoing && (
                         <div
                           className={`mt-1 inline-flex items-center gap-1 text-[11px] font-medium ${
-                            isLastMessageSeen ? 'text-sky-600' : 'text-slate-400'
+                            isLastMessageSeen ? 'text-sky-600' : 'text-stone-400'
                           }`}
                         >
                           {isLastMessageSeen ? (
                             <CheckCheck className="w-3.5 h-3.5 text-sky-500" aria-hidden="true" />
                           ) : (
-                            <Check className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+                            <Check className="w-3.5 h-3.5 text-stone-400" aria-hidden="true" />
                           )}
                           <span>
                             {isLastMessageSeen
@@ -783,7 +804,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
                           type="button"
                           onClick={() => translateMessage(msg.id, msg.text || '')}
                           disabled={isTranslating}
-                          className="mt-1 text-[11px] font-medium text-indigo-700 hover:text-indigo-900 inline-flex items-center gap-1 cursor-pointer"
+                          className="mt-1 text-[11px] font-medium text-[#B43E46] hover:text-[#963138] inline-flex items-center gap-1 cursor-pointer"
                         >
                           <Languages className="w-3 h-3" />
                           {isTranslating ? 'Translating...' : 'Translate'}
@@ -799,15 +820,15 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
               {isLockedByPayment && (
                 <div className="mx-4 mb-2 rounded-xl bg-rose-50 border border-rose-200 p-3 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2 text-xs text-rose-900 font-medium">
-                    <Lock className="w-4 h-4 text-rose-600 shrink-0" />
+                    <Lock className="w-4 h-4 text-[#B43E46] shrink-0" />
                     <span>
-                      You used all {limit} free messages. Complete PayPal payment to continue chatting.
+                      You used all {limit} free messages. Upgrade your plan to continue chatting.
                     </span>
                   </div>
                   <button
                     type="button"
                     onClick={() => onTriggerPaymentGate('chat_limit')}
-                    className="px-3.5 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 whitespace-nowrap cursor-pointer"
+                    className="px-3.5 py-1.5 rounded-lg bg-[#B43E46] text-white text-xs font-bold hover:bg-[#963138] whitespace-nowrap cursor-pointer"
                   >
                     Unlock Chat
                   </button>
@@ -816,7 +837,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
 
               {/* Gift Picker */}
               {showGifts && (
-                <div className="mx-4 mb-2 p-2.5 bg-white border border-slate-200 rounded-xl flex items-center gap-2 flex-wrap">
+                <div className="mx-4 mb-2 p-2.5 bg-white border border-stone-200 rounded-xl flex items-center gap-2 flex-wrap">
                   {DIGITAL_GIFTS.map((g) => (
                     <button
                       key={g.name}
@@ -839,7 +860,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
               {/* Composer */}
               <form
                 onSubmit={handleSendText}
-                className="p-3 bg-white border-t border-slate-200 flex items-center gap-2"
+                className="p-3 bg-white border-t border-stone-200 flex items-center gap-2"
               >
                 <input
                   ref={fileInputRef}
@@ -853,7 +874,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
                   onClick={() => fileInputRef.current?.click()}
                   disabled={uploading}
                   title="Send Photo or Video"
-                  className="p-2 rounded-xl text-slate-600 hover:bg-slate-100 cursor-pointer"
+                  className="p-2 rounded-xl text-stone-600 hover:bg-stone-100 cursor-pointer"
                 >
                   <ImagePlus className="w-5 h-5" />
                 </button>
@@ -863,8 +884,8 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
                   title={recording ? 'Stop & Send Voice Note' : 'Record Voice Note'}
                   className={`p-2 rounded-xl cursor-pointer ${
                     recording
-                      ? 'bg-rose-100 text-rose-600'
-                      : 'text-slate-600 hover:bg-slate-100'
+                      ? 'bg-rose-100 text-[#B43E46]'
+                      : 'text-stone-600 hover:bg-stone-100'
                   }`}
                 >
                   {recording ? <Square className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
@@ -873,7 +894,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
                   type="button"
                   onClick={() => setShowGifts((s) => !s)}
                   title="Send Digital Gift"
-                  className="p-2 rounded-xl text-slate-600 hover:bg-slate-100 cursor-pointer"
+                  className="p-2 rounded-xl text-stone-600 hover:bg-stone-100 cursor-pointer"
                 >
                   <Gift className="w-5 h-5" />
                 </button>
@@ -884,11 +905,11 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
                   onChange={(e) => setDraft(e.target.value)}
                   placeholder={
                     isLockedByPayment
-                      ? 'Complete PayPal payment to send more messages...'
+                      ? 'Upgrade your plan to send more messages...'
                       : 'Type a message...'
                   }
                   disabled={isLockedByPayment}
-                  className="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600 disabled:bg-slate-100"
+                  className="flex-1 px-3.5 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#B43E46] disabled:bg-stone-100"
                 />
 
                 {settings.translatorEnabled && draft.trim() && (
@@ -897,12 +918,12 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
                     onClick={handleTranslateDraft}
                     disabled={translatingDraft}
                     title="Translate my draft before sending"
-                    className="px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-800 text-xs font-semibold hover:bg-indigo-100 whitespace-nowrap cursor-pointer inline-flex items-center gap-1"
+                    className="px-3 py-2 rounded-xl border border-amber-200 bg-amber-50 text-[#2A1C19] text-xs font-semibold hover:bg-amber-100 whitespace-nowrap cursor-pointer inline-flex items-center gap-1"
                   >
                     {translatingDraft ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     ) : (
-                      <Languages className="w-3.5 h-3.5" />
+                      <Languages className="w-3.5 h-3.5 text-[#B43E46]" />
                     )}
                     Translate Draft
                   </button>
@@ -911,7 +932,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
                 <button
                   type="submit"
                   disabled={sending || uploading || (!draft.trim() && !isLockedByPayment)}
-                  className="px-4 py-2 rounded-xl bg-indigo-900 text-white text-sm font-semibold hover:bg-indigo-800 disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-[#B43E46] text-white text-sm font-semibold hover:bg-[#963138] disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Send className="w-4 h-4" />
                   Send
@@ -919,7 +940,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
               </form>
             </>
           ) : (
-            <div className="flex-1 flex items-center justify-center p-10 text-center text-sm text-slate-500">
+            <div className="flex-1 flex items-center justify-center p-10 text-center text-sm text-stone-500">
               Select a conversation on the left or discover new members to start chatting.
             </div>
           )}

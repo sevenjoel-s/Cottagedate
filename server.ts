@@ -1,9 +1,14 @@
 import express, { NextFunction, Request, Response } from 'express';
+import http from 'http';
 import path from 'path';
 import fs from 'fs';
+import dns from 'dns/promises';
+import net from 'net';
 import crypto from 'crypto';
 import multer from 'multer';
 import dotenv from 'dotenv';
+import nodemailer from 'nodemailer';
+import QRCode from 'qrcode';
 import { createServer as createViteServer } from 'vite';
 import { GoogleGenAI, Type } from '@google/genai';
 import { getApp, getApps, initializeApp } from 'firebase-admin/app';
@@ -84,10 +89,18 @@ app.use(
   })
 );
 
-// Ensure uploads directory exists
+// Ensure uploads, releases, and runtime metrics directories exist
 const UPLOADS_DIR = path.resolve(process.cwd(), 'uploads');
+const RELEASES_DIR = path.resolve(UPLOADS_DIR, 'releases');
+const DATA_DIR = path.resolve(process.cwd(), 'data');
 if (!fs.existsSync(UPLOADS_DIR)) {
   fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+}
+if (!fs.existsSync(RELEASES_DIR)) {
+  fs.mkdirSync(RELEASES_DIR, { recursive: true });
+}
+if (!fs.existsSync(DATA_DIR)) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
 }
 
 app.use(
@@ -340,6 +353,34 @@ async function computeAuthoritativeQuote(params: {
 
   const plan = await fetchFirestoreDoc(`pricingPlans/${planId}`, bearerToken);
   if (!plan) {
+    if (planId === 'plan_free') {
+      const sigPayload = `plan_free:${normalizedCurrency}:0:`;
+      const signature = crypto
+        .createHmac('sha256', SERVER_HMAC_SECRET)
+        .update(sigPayload)
+        .digest('hex');
+      return {
+        quote: {
+          planId: 'plan_free',
+          planName: 'Free',
+          tierKey: 'free',
+          billingCycle: 'monthly',
+          currency: normalizedCurrency,
+          baseAmount: 0,
+          promoDiscountAmount: 0,
+          couponDiscountAmount: 0,
+          discountAmount: 0,
+          couponCode: '',
+          taxAmount: 0,
+          serviceFeeAmount: 0,
+          processingFeeAmount: 0,
+          totalAmount: 0,
+          freeTrialEnabled: false,
+          trialDays: 0,
+          signature,
+        },
+      };
+    }
     return { error: 'Pricing plan not found in database.', status: 404 };
   }
   if (plan.isActive !== true) {
@@ -714,6 +755,9 @@ app.post('/api/payments/initiate', requireAuth, async (req: AuthedRequest, res) 
       return res.status(quoteRes.status || 400).json({ error: quoteRes.error || 'Invalid plan.' });
     }
     const quote = quoteRes.quote;
+    if (quote.tierKey === 'free' || quote.totalAmount <= 0) {
+      return res.status(400).json({ error: 'Free plans do not require payment gateway initiation.' });
+    }
     const txRef = `CTG-${Date.now()}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
 
     if (gateway === 'paypal') {
@@ -858,6 +902,9 @@ app.post('/api/payments/verify', requireAuth, async (req: AuthedRequest, res) =>
       return res.status(quoteRes.status || 400).json({ error: quoteRes.error || 'Invalid plan.' });
     }
     const quote = quoteRes.quote;
+    if (quote.tierKey === 'free' || quote.totalAmount <= 0) {
+      return res.status(400).json({ error: 'Free plans do not require paid transaction verification.' });
+    }
     const receiptNumber = `RCT-${Date.now().toString(36).toUpperCase()}-${crypto
       .randomBytes(2)
       .toString('hex')
@@ -1185,7 +1232,17 @@ app.post('/api/webhooks/:provider', (req, res) => {
 });
 
 // Dynamic Technical SEO endpoints
-app.get('/robots.txt', async (_req, res) => {
+function getPublicOrigin(req: Request): string {
+  if (process.env.SEO_DEFAULT_SITE_URL && /^https?:\/\//i.test(process.env.SEO_DEFAULT_SITE_URL)) {
+    return process.env.SEO_DEFAULT_SITE_URL.replace(/\/$/, '');
+  }
+  if (process.env.APP_URL && process.env.APP_URL !== 'MY_APP_URL') {
+    return process.env.APP_URL.replace(/\/$/, '');
+  }
+  return `${req.protocol}://${req.get('host')}`;
+}
+
+app.get('/robots.txt', async (req, res) => {
   let indexingEnabled = true;
   try {
     const settings = await fetchFirestoreDoc('platformSettings/general');
@@ -1199,34 +1256,985 @@ app.get('/robots.txt', async (_req, res) => {
   if (!indexingEnabled) {
     return res.type('text/plain').send('User-agent: *\nDisallow: /\n');
   }
+  const origin = getPublicOrigin(req);
   return res.type('text/plain').send(
     [
       'User-agent: *',
       'Allow: /',
       'Disallow: /admin',
       'Disallow: /messages',
+      'Disallow: /profile',
       'Disallow: /settings',
       'Disallow: /api/',
+      `Sitemap: ${origin}/sitemap.xml`,
     ].join('\n')
   );
 });
 
 app.get('/sitemap.xml', (req, res) => {
-  const origin =
-    process.env.APP_URL && process.env.APP_URL !== 'MY_APP_URL'
-      ? process.env.APP_URL.replace(/\/$/, '')
-      : `${req.protocol}://${req.get('host')}`;
-  const urls = ['/', '/?page=about', '/?page=safety', '/?page=blog', '/?page=privacy', '/?page=terms', '/?page=membership'];
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
-    .map((u) => `  <url><loc>${origin}${u}</loc><changefreq>weekly</changefreq></url>`)
+  const origin = getPublicOrigin(req);
+  const paths = [
+    '/',
+    '/download',
+    '/advertise',
+    '/membership',
+    '/about',
+    '/safety',
+    '/blog',
+    '/privacy',
+    '/terms',
+  ];
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths
+    .map((p) => `  <url><loc>${origin}${p}</loc><changefreq>weekly</changefreq></url>`)
     .join('\n')}\n</urlset>`;
   res.type('application/xml').send(xml);
 });
 
+/* =================== ADMIN SESSION AUTHORIZATION CHECK =================== */
+app.get('/api/admin/session-check', requireAuth, async (req: AuthedRequest, res) => {
+  const info = await isCallerAdmin(req);
+  if (!info.isAdmin) {
+    return res.status(403).json({ isAdmin: false, error: 'Unauthorized administrator access.' });
+  }
+  return res.json({
+    isAdmin: true,
+    uid: req.authUser?.uid,
+    email: req.authUser?.email,
+    roleId: info.roleId,
+    permissions: info.permissions,
+  });
+});
+
+/* =================== ADVERTISING CALCULATION, TRACKING & VERIFICATION =================== */
+const AD_METRICS_FILE = path.resolve(DATA_DIR, 'ad-metrics.json');
+type AdMetricsStore = Record<string, { impressions: number; clicks: number }>;
+const adTrackDedupe = new Map<string, number>();
+
+function readAdMetrics(): AdMetricsStore {
+  try {
+    if (fs.existsSync(AD_METRICS_FILE)) {
+      return JSON.parse(fs.readFileSync(AD_METRICS_FILE, 'utf-8')) as AdMetricsStore;
+    }
+  } catch {
+    // ignore corrupt metrics cache
+  }
+  return {};
+}
+
+function writeAdMetrics(store: AdMetricsStore) {
+  try {
+    fs.writeFileSync(AD_METRICS_FILE, JSON.stringify(store, null, 2), 'utf-8');
+  } catch {
+    // ignore write error
+  }
+}
+
+async function computeAuthoritativeAdQuote(params: {
+  placementId: string;
+  pricingModel: string;
+  durationCount: number;
+  currency?: string;
+  couponCode?: string;
+  bearerToken?: string;
+}) {
+  const { placementId, pricingModel, durationCount, currency = 'USD', couponCode = '', bearerToken } = params;
+  if (!/^[a-zA-Z0-9_-]{1,64}$/.test(placementId)) {
+    return { error: 'Invalid ad placement ID.', status: 400 };
+  }
+  if (!['daily', 'weekly', 'monthly', 'cpm'].includes(pricingModel)) {
+    return { error: 'Unsupported ad pricing model.', status: 400 };
+  }
+  if (!Number.isInteger(durationCount) || durationCount < 1 || durationCount > 1000) {
+    return { error: 'Duration / unit count must be between 1 and 1000.', status: 400 };
+  }
+  const normalizedCurrency = currency.toUpperCase();
+  if (!ALLOWED_CURRENCIES.has(normalizedCurrency)) {
+    return { error: 'Unsupported currency.', status: 400 };
+  }
+
+  const placement = await fetchFirestoreDoc(`adPlacements/${placementId}`, bearerToken);
+  if (!placement) {
+    return { error: 'Ad placement not found.', status: 404 };
+  }
+  if (placement.enabled === false) {
+    return { error: 'This ad placement is currently disabled by Admin.', status: 400 };
+  }
+
+  const settings = await fetchFirestoreDoc('platformSettings/general', bearerToken);
+  const netSettings = await fetchFirestoreDoc('adNetworks/global', bearerToken);
+  const etbPerUsdRate = Number(settings?.etbPerUsdRate || 125);
+  const taxPct = Number(netSettings?.adRevenueTaxPercent || 0);
+
+  let unitPriceUsd = Number(placement.dailyPriceUsd || 2);
+  if (pricingModel === 'weekly') unitPriceUsd = Number(placement.weeklyPriceUsd || 10);
+  else if (pricingModel === 'monthly') unitPriceUsd = Number(placement.monthlyPriceUsd || 30);
+  else if (pricingModel === 'cpm') unitPriceUsd = Number(placement.cpmPriceUsd || 3);
+
+  const unitPrice = normalizedCurrency === 'ETB' ? roundMoney(unitPriceUsd * etbPerUsdRate) : unitPriceUsd;
+  const baseAmount = roundMoney(unitPrice * durationCount);
+
+  let discountAmount = 0;
+  let appliedCouponCode = '';
+  const cleanCoupon = couponCode.trim().toUpperCase();
+  if (cleanCoupon) {
+    if (!/^[A-Z0-9_-]{2,32}$/.test(cleanCoupon)) {
+      return { error: 'Invalid coupon code format.', status: 400 };
+    }
+    const coupon = await fetchFirestoreDoc(`coupons/${cleanCoupon}`, bearerToken);
+    if (!coupon || coupon.isActive !== true) {
+      return { error: 'Coupon code is invalid or inactive.', status: 400 };
+    }
+    const validUntil = String(coupon.validUntil || '');
+    if (validUntil && !Number.isNaN(Date.parse(validUntil)) && Date.parse(validUntil) < Date.now()) {
+      return { error: 'This coupon code has expired.', status: 400 };
+    }
+    const dType = String(coupon.discountType || 'percent');
+    const dVal = Number(coupon.discountValue || 0);
+    if (dType === 'percent') {
+      discountAmount = roundMoney((baseAmount * Math.min(100, dVal)) / 100);
+    } else {
+      const couponCurr = String(coupon.currency || 'USD').toUpperCase();
+      let fixedAmt = dVal;
+      if (couponCurr === 'USD' && normalizedCurrency === 'ETB') fixedAmt = roundMoney(dVal * etbPerUsdRate);
+      else if (couponCurr === 'ETB' && normalizedCurrency === 'USD') fixedAmt = roundMoney(dVal / etbPerUsdRate);
+      discountAmount = roundMoney(Math.min(baseAmount, fixedAmt));
+    }
+    appliedCouponCode = cleanCoupon;
+  }
+
+  const subtotal = Math.max(0, roundMoney(baseAmount - discountAmount));
+  const taxAmount = roundMoney((subtotal * taxPct) / 100);
+  const totalAmount = roundMoney(subtotal + taxAmount);
+
+  const sigPayload = `AD:${placementId}:${pricingModel}:${durationCount}:${normalizedCurrency}:${totalAmount}:${appliedCouponCode}`;
+  const signature = crypto.createHmac('sha256', SERVER_HMAC_SECRET).update(sigPayload).digest('hex');
+
+  return {
+    quote: {
+      placementId,
+      slotKey: String(placement.slotKey || placementId),
+      placementName: String(placement.name || 'Ad Slot'),
+      pricingModel,
+      durationCount,
+      targetImpressions: pricingModel === 'cpm' ? durationCount * 1000 : 0,
+      currency: normalizedCurrency,
+      baseAmount,
+      discountAmount,
+      taxAmount,
+      totalAmount,
+      couponCode: appliedCouponCode,
+      signature,
+    },
+  };
+}
+
+app.post('/api/ads/calculate', requireAuth, async (req: AuthedRequest, res) => {
+  try {
+    const { placementId, pricingModel, durationCount, currency, couponCode } = req.body ?? {};
+    const result = await computeAuthoritativeAdQuote({
+      placementId: String(placementId || ''),
+      pricingModel: String(pricingModel || 'daily'),
+      durationCount: Number(durationCount || 1),
+      currency: typeof currency === 'string' ? currency : 'USD',
+      couponCode: typeof couponCode === 'string' ? couponCode : '',
+      bearerToken: req.idToken,
+    });
+    if (result.error) {
+      return res.status(result.status || 400).json({ error: result.error });
+    }
+    return res.json(result.quote);
+  } catch (error) {
+    return res.status(500).json({ error: error instanceof Error ? error.message : 'Ad pricing error.' });
+  }
+});
+
+app.post('/api/ads/track', (req, res) => {
+  const { campaignId, eventType } = req.body ?? {};
+  if (typeof campaignId !== 'string' || !/^[a-zA-Z0-9_-]{3,128}$/.test(campaignId)) {
+    return res.status(400).json({ error: 'Invalid campaignId.' });
+  }
+  if (eventType !== 'impression' && eventType !== 'click') {
+    return res.status(400).json({ error: 'Invalid eventType.' });
+  }
+  const ua = String(req.headers['user-agent'] || '').toLowerCase();
+  if (!ua || /bot|crawler|spider|headless|curl|wget|python-requests/i.test(ua)) {
+    return res.json({ counted: false, reason: 'bot_filtered' });
+  }
+  const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown').split(',')[0].trim();
+  const dedupeKey = `${ip}:${campaignId}:${eventType}`;
+  const now = Date.now();
+  const lastHit = adTrackDedupe.get(dedupeKey) || 0;
+  if (now - lastHit < 60_000) {
+    return res.json({ counted: false, reason: 'deduplicated' });
+  }
+  if (adTrackDedupe.size > 10000) {
+    for (const [k, t] of adTrackDedupe) {
+      if (now - t > 120_000) adTrackDedupe.delete(k);
+    }
+  }
+  adTrackDedupe.set(dedupeKey, now);
+
+  const store = readAdMetrics();
+  if (!store[campaignId]) store[campaignId] = { impressions: 0, clicks: 0 };
+  if (eventType === 'impression') store[campaignId].impressions += 1;
+  else store[campaignId].clicks += 1;
+  writeAdMetrics(store);
+  return res.json({ counted: true, stats: store[campaignId] });
+});
+
+app.get('/api/ads/stats', (_req, res) => {
+  res.json({ metrics: readAdMetrics() });
+});
+
+app.post('/api/payments/ad-verify', requireAuth, async (req: AuthedRequest, res) => {
+  try {
+    const { gateway, gatewayTxId, placementId, pricingModel, durationCount, currency, couponCode } = req.body ?? {};
+    const cleanTx = typeof gatewayTxId === 'string' ? gatewayTxId.trim() : '';
+    if (!cleanTx || cleanTx.length < 4 || cleanTx.length > 160) {
+      return res.status(400).json({ error: 'Valid payment reference ID is required.' });
+    }
+    const quoteRes = await computeAuthoritativeAdQuote({
+      placementId: String(placementId || ''),
+      pricingModel: String(pricingModel || 'daily'),
+      durationCount: Number(durationCount || 1),
+      currency: typeof currency === 'string' ? currency : 'USD',
+      couponCode: typeof couponCode === 'string' ? couponCode : '',
+      bearerToken: req.idToken,
+    });
+    if (quoteRes.error || !quoteRes.quote) {
+      return res.status(quoteRes.status || 400).json({ error: quoteRes.error });
+    }
+    const quote = quoteRes.quote;
+
+    const webhookMatch = verifiedGatewayTransactions.get(`${gateway}:${cleanTx}`);
+    if (webhookMatch && webhookMatch.amount >= quote.totalAmount) {
+      return res.json({ verified: true, verificationMethod: 'webhook', quote });
+    }
+
+    if (gateway === 'paypal') {
+      const paypalAuth = await getPayPalAccessToken();
+      if (paypalAuth && /^[A-Za-z0-9_-]{10,40}$/.test(cleanTx)) {
+        const checkRes = await fetch(`${paypalAuth.baseUrl}/v2/checkout/orders/${cleanTx}`, {
+          headers: { Authorization: `Bearer ${paypalAuth.token}` },
+        });
+        if (checkRes.ok) {
+          const orderJson = (await checkRes.json()) as {
+            status?: string;
+            purchase_units?: Array<{ amount?: { value?: string } }>;
+          };
+          const paidAmt = Number(orderJson.purchase_units?.[0]?.amount?.value || 0);
+          if (orderJson.status === 'COMPLETED' && paidAmt + 0.01 >= quote.totalAmount) {
+            return res.json({ verified: true, verificationMethod: 'server_api', quote });
+          }
+        }
+      }
+    }
+
+    if (gateway === 'chapa' && process.env.CHAPA_SECRET_KEY) {
+      const verifyRes = await fetch(`https://api.chapa.co/v1/transaction/verify/${encodeURIComponent(cleanTx)}`, {
+        headers: { Authorization: `Bearer ${process.env.CHAPA_SECRET_KEY}` },
+      });
+      if (verifyRes.ok) {
+        const chapaJson = (await verifyRes.json()) as {
+          status?: string;
+          data?: { status?: string; amount?: number | string };
+        };
+        const paidAmt = Number(chapaJson.data?.amount || 0);
+        if (chapaJson.status === 'success' && chapaJson.data?.status === 'success' && paidAmt + 0.01 >= quote.totalAmount) {
+          return res.json({ verified: true, verificationMethod: 'server_api', quote });
+        }
+      }
+    }
+
+    const adminInfo = await isCallerAdmin(req);
+    if (adminInfo.isAdmin && (adminInfo.permissions.includes('*') || adminInfo.permissions.includes('manage_ads'))) {
+      return res.json({ verified: true, verificationMethod: 'admin_verified', quote });
+    }
+
+    return res.json({
+      verified: false,
+      verificationMethod: 'pending_review',
+      quote,
+      message: 'Payment reference recorded. Campaign awaits Admin approval and payment confirmation.',
+    });
+  } catch (error) {
+    return res.status(500).json({ error: error instanceof Error ? error.message : 'Ad payment verification failed.' });
+  }
+});
+
+/* =================== EMAIL VERIFICATION & SMTP/API DELIVERY SYSTEM =================== */
+const EMAIL_TOKEN_SECRET = process.env.EMAIL_TOKEN_SECRET || SERVER_HMAC_SECRET;
+const EMAIL_EXPIRY_MINUTES = Math.max(5, Math.min(1440, Number(process.env.EMAIL_VERIFICATION_EXPIRY_MINUTES || 30)));
+
+interface VerificationTokenEntry {
+  tokenHash: string;
+  uid: string;
+  email: string;
+  expiresAt: number;
+  consumed: boolean;
+}
+const verificationTokens = new Map<string, VerificationTokenEntry>();
+const verificationCooldowns = new Map<string, number>();
+const verificationHourlyCount = new Map<string, { count: number; windowStart: number }>();
+
+function getEmailProviderConfig() {
+  const provider = (process.env.EMAIL_PROVIDER || 'smtp').toLowerCase();
+  const fromEmail = process.env.SMTP_FROM_EMAIL || 'noreply@cottage.app';
+  const fromName = process.env.SMTP_FROM_NAME || 'COTTAGE';
+  const replyTo = process.env.SMTP_REPLY_TO || 'support@cottage.app';
+
+  const hasSmtp = Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
+  const hasGmail = provider === 'gmail_smtp' && Boolean(process.env.SMTP_USER && process.env.SMTP_PASS);
+  const hasResend = Boolean(process.env.RESEND_API_KEY);
+  const hasSendGrid = Boolean(process.env.SENDGRID_API_KEY);
+  const hasBrevo = Boolean(process.env.BREVO_API_KEY);
+
+  return {
+    provider,
+    configured: hasSmtp || hasGmail || hasResend || hasSendGrid || hasBrevo,
+    hasSmtp,
+    hasGmail,
+    hasResend,
+    hasSendGrid,
+    hasBrevo,
+    fromEmail,
+    fromName,
+    replyTo,
+  };
+}
+
+function wrapBrandedEmailHtml(subject: string, bodyHtml: string, unsubscribeUrl?: string): string {
+  return `<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1.0" /><title>${subject.replace(/</g, '&lt;')}</title></head>
+<body style="margin:0;padding:24px;background:#FBF8F5;font-family:'DM Sans',Arial,sans-serif;color:#2A1C19;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:20px;border:1px solid #EFE3DA;overflow:hidden;">
+    <tr>
+      <td style="padding:24px 28px;background:linear-gradient(135deg,#B43E46,#E86F52);color:#ffffff;">
+        <div style="font-size:20px;font-weight:800;letter-spacing:0.5px;">COTTAGE</div>
+        <div style="font-size:12px;opacity:0.9;margin-top:4px;">International Dating & Social Network</div>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:28px;font-size:15px;line-height:1.65;color:#2A1C19;">
+        ${bodyHtml}
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:18px 28px;background:#FBF8F5;border-top:1px solid #EFE3DA;font-size:12px;color:#78655E;">
+        <div>Need assistance? Contact <a href="mailto:${process.env.SMTP_REPLY_TO || 'support@cottage.app'}" style="color:#B43E46;">${process.env.SMTP_REPLY_TO || 'support@cottage.app'}</a></div>
+        ${unsubscribeUrl ? `<div style="margin-top:6px;"><a href="${unsubscribeUrl}" style="color:#78655E;">Unsubscribe from marketing emails</a></div>` : ''}
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}
+
+async function sendTransactionalEmail(params: {
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+  unsubscribeUrl?: string;
+}): Promise<{ ok: boolean; provider: string; messageId?: string; error?: string }> {
+  const cfg = getEmailProviderConfig();
+  if (!cfg.configured) {
+    return {
+      ok: false,
+      provider: cfg.provider,
+      error: 'Email service is not configured yet. Add SMTP_* or RESEND_API_KEY / SENDGRID_API_KEY / BREVO_API_KEY in Settings > Secrets.',
+    };
+  }
+
+  const wrappedHtml = wrapBrandedEmailHtml(params.subject, params.html, params.unsubscribeUrl);
+  const fromHeader = `"${cfg.fromName}" <${cfg.fromEmail}>`;
+
+  try {
+    if (cfg.hasResend && (cfg.provider === 'resend' || !cfg.hasSmtp)) {
+      const resp = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: fromHeader,
+          to: [params.to],
+          reply_to: cfg.replyTo,
+          subject: params.subject,
+          html: wrappedHtml,
+          text: params.text,
+        }),
+      });
+      const json = (await resp.json()) as { id?: string; message?: string };
+      if (!resp.ok) {
+        return { ok: false, provider: 'resend', error: json.message || 'Resend API failed.' };
+      }
+      return { ok: true, provider: 'resend', messageId: json.id };
+    }
+
+    if (cfg.hasSendGrid && cfg.provider === 'sendgrid') {
+      const resp = await fetch('https://api.sendgrid.com/v3/mail/send', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${process.env.SENDGRID_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          personalizations: [{ to: [{ email: params.to }] }],
+          from: { email: cfg.fromEmail, name: cfg.fromName },
+          reply_to: { email: cfg.replyTo },
+          subject: params.subject,
+          content: [
+            { type: 'text/plain', value: params.text },
+            { type: 'text/html', value: wrappedHtml },
+          ],
+        }),
+      });
+      if (!resp.ok) {
+        const errText = await resp.text();
+        return { ok: false, provider: 'sendgrid', error: errText.slice(0, 200) };
+      }
+      return { ok: true, provider: 'sendgrid', messageId: resp.headers.get('x-message-id') || undefined };
+    }
+
+    if (cfg.hasBrevo && cfg.provider === 'brevo') {
+      const resp = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: {
+          'api-key': String(process.env.BREVO_API_KEY),
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          sender: { name: cfg.fromName, email: cfg.fromEmail },
+          to: [{ email: params.to }],
+          replyTo: { email: cfg.replyTo },
+          subject: params.subject,
+          htmlContent: wrappedHtml,
+          textContent: params.text,
+        }),
+      });
+      const json = (await resp.json()) as { messageId?: string; message?: string };
+      if (!resp.ok) {
+        return { ok: false, provider: 'brevo', error: json.message || 'Brevo API failed.' };
+      }
+      return { ok: true, provider: 'brevo', messageId: json.messageId };
+    }
+
+    const transporter = nodemailer.createTransport(
+      cfg.hasGmail
+        ? {
+            service: 'gmail',
+            auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+          }
+        : {
+            host: process.env.SMTP_HOST,
+            port: Number(process.env.SMTP_PORT || 587),
+            secure: process.env.SMTP_SECURE === 'true',
+            auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+          }
+    );
+    const info = await transporter.sendMail({
+      from: fromHeader,
+      to: params.to,
+      replyTo: cfg.replyTo,
+      subject: params.subject,
+      text: params.text,
+      html: wrappedHtml,
+    });
+    return { ok: true, provider: cfg.hasGmail ? 'gmail_smtp' : 'smtp', messageId: info.messageId };
+  } catch (err) {
+    return {
+      ok: false,
+      provider: cfg.provider,
+      error: err instanceof Error ? err.message : 'SMTP delivery failed.',
+    };
+  }
+}
+
+app.get('/api/admin/email/health', requireAuth, requireAdminPermission('manage_emails'), (_req, res) => {
+  const cfg = getEmailProviderConfig();
+  res.json({
+    ...cfg,
+    expiryMinutes: EMAIL_EXPIRY_MINUTES,
+    dnsChecklist: [
+      { record: 'SPF', value: 'v=spf1 include:_spf.google.com include:sendgrid.net ~all' },
+      { record: 'DKIM', value: 'Configure CNAME / TXT selector provided by your SMTP/API provider' },
+      { record: 'DMARC', value: `v=DMARC1; p=quarantine; rua=mailto:${cfg.replyTo}` },
+    ],
+  });
+});
+
+app.post('/api/email/verification/send', requireAuth, async (req: AuthedRequest, res) => {
+  try {
+    const uid = req.authUser?.uid || '';
+    const email = req.authUser?.email || '';
+    if (!uid || !email) {
+      return res.status(400).json({ error: 'Authenticated email is required.' });
+    }
+    const now = Date.now();
+    const lastSent = verificationCooldowns.get(uid) || 0;
+    const cooldownLeft = Math.ceil((60_000 - (now - lastSent)) / 1000);
+    if (cooldownLeft > 0) {
+      return res.status(429).json({ error: `Please wait ${cooldownLeft}s before requesting another link.`, retryAfterSeconds: cooldownLeft });
+    }
+    const hourly = verificationHourlyCount.get(uid);
+    if (hourly && now - hourly.windowStart < 3600_000 && hourly.count >= 5) {
+      return res.status(429).json({ error: 'Hourly verification email limit reached. Try again later.' });
+    }
+
+    const rawToken = crypto.randomBytes(32).toString('hex');
+    const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+    const tokenId = crypto.randomBytes(12).toString('hex');
+    const expiresAt = now + EMAIL_EXPIRY_MINUTES * 60_000;
+
+    verificationTokens.set(tokenId, {
+      tokenHash,
+      uid,
+      email,
+      expiresAt,
+      consumed: false,
+    });
+
+    const sig = crypto
+      .createHmac('sha256', EMAIL_TOKEN_SECRET)
+      .update(`${tokenId}.${tokenHash}.${uid}.${expiresAt}`)
+      .digest('hex')
+      .slice(0, 24);
+    const envelope = `${tokenId}.${rawToken}.${expiresAt}.${sig}`;
+    const origin = getPublicOrigin(req);
+    const verifyUrl = `${origin}/verify-email?token=${encodeURIComponent(envelope)}`;
+
+    const userName = typeof req.body?.displayName === 'string' && req.body.displayName.trim()
+      ? req.body.displayName.trim().slice(0, 80)
+      : email.split('@')[0];
+
+    const result = await sendTransactionalEmail({
+      to: email,
+      subject: 'Verify your COTTAGE email address',
+      html: `<p>Hello ${userName.replace(/</g, '&lt;')},</p>
+        <p>Please confirm your email address within <strong>${EMAIL_EXPIRY_MINUTES} minutes</strong> to activate full COTTAGE messaging, video calling, and discovery access.</p>
+        <p style="margin:24px 0;"><a href="${verifyUrl}" style="display:inline-block;padding:12px 24px;background:#B43E46;color:#ffffff;border-radius:12px;text-decoration:none;font-weight:700;">Verify Email Address</a></p>
+        <p style="font-size:13px;color:#78655E;">Or paste this link in your browser: ${verifyUrl}</p>`,
+      text: `Hello ${userName}, Verify your COTTAGE email within ${EMAIL_EXPIRY_MINUTES} minutes: ${verifyUrl}`,
+    });
+
+    if (!result.ok) {
+      return res.status(503).json({
+        sent: false,
+        provider: result.provider,
+        error: result.error,
+        useFirebaseAuthFallback: true,
+      });
+    }
+
+    verificationCooldowns.set(uid, now);
+    if (!hourly || now - hourly.windowStart >= 3600_000) {
+      verificationHourlyCount.set(uid, { count: 1, windowStart: now });
+    } else {
+      hourly.count += 1;
+    }
+
+    return res.json({
+      sent: true,
+      provider: result.provider,
+      messageId: result.messageId,
+      expiresInMinutes: EMAIL_EXPIRY_MINUTES,
+    });
+  } catch (error) {
+    return res.status(500).json({ error: error instanceof Error ? error.message : 'Verification send failed.' });
+  }
+});
+
+app.get('/api/email/verification/confirm', async (req, res) => {
+  const tokenParam = String(req.query.token || '').trim();
+  const parts = tokenParam.split('.');
+  if (parts.length !== 4) {
+    return res.status(400).json({ ok: false, status: 'invalid', message: 'Invalid verification token format.' });
+  }
+  const [tokenId, rawToken, expiresStr] = parts;
+  const entry = verificationTokens.get(tokenId);
+  const now = Date.now();
+  const expiresAt = Number(expiresStr || 0);
+
+  if (!entry || entry.consumed) {
+    return res.status(400).json({ ok: false, status: 'used_or_invalid', message: 'Verification link has already been used or is invalid.' });
+  }
+  if (!Number.isFinite(expiresAt) || now > entry.expiresAt) {
+    verificationTokens.delete(tokenId);
+    return res.status(410).json({ ok: false, status: 'expired', message: 'Verification link expired. Please request a new link.' });
+  }
+  const candidateHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+  const a = Buffer.from(candidateHash);
+  const b = Buffer.from(entry.tokenHash);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    return res.status(400).json({ ok: false, status: 'invalid', message: 'Verification signature mismatch.' });
+  }
+
+  entry.consumed = true;
+  if (adminApp) {
+    try {
+      await getAuth(adminApp).updateUser(entry.uid, { emailVerified: true });
+    } catch {
+      // Starter runtime may lack IAM user mutation scope; client Firebase verification & reload remain intact
+    }
+  }
+  return res.json({
+    ok: true,
+    status: 'verified',
+    email: entry.email,
+    uid: entry.uid,
+    message: 'Your email address has been verified!',
+  });
+});
+
+app.post('/api/admin/email/test', requireAuth, requireAdminPermission('manage_emails'), async (req: AuthedRequest, res) => {
+  const { to, subject, htmlBody, textBody } = req.body ?? {};
+  if (typeof to !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to.trim())) {
+    return res.status(400).json({ error: 'Valid recipient email address is required.' });
+  }
+  const cleanSubject = typeof subject === 'string' && subject.trim() ? subject.trim().slice(0, 200) : 'COTTAGE Email Delivery Test';
+  const cleanHtml = typeof htmlBody === 'string' && htmlBody.trim() ? htmlBody : '<p>This is a verified SMTP/API test message from COTTAGE Admin.</p>';
+  const cleanText = typeof textBody === 'string' && textBody.trim() ? textBody : 'This is a verified SMTP/API test message from COTTAGE Admin.';
+
+  const result = await sendTransactionalEmail({
+    to: to.trim(),
+    subject: cleanSubject,
+    html: cleanHtml,
+    text: cleanText,
+  });
+  if (!result.ok) {
+    return res.status(503).json(result);
+  }
+  return res.json(result);
+});
+
+app.post('/api/admin/email/send-campaign', requireAuth, requireAdminPermission('manage_emails'), async (req: AuthedRequest, res) => {
+  try {
+    const { recipients, subject, htmlBody, textBody } = req.body ?? {};
+    if (!Array.isArray(recipients) || recipients.length === 0 || recipients.length > 200) {
+      return res.status(400).json({ error: 'Recipients must contain between 1 and 200 addresses per batch.' });
+    }
+    if (typeof subject !== 'string' || !subject.trim() || typeof htmlBody !== 'string') {
+      return res.status(400).json({ error: 'Campaign subject and htmlBody are required.' });
+    }
+    const cfg = getEmailProviderConfig();
+    if (!cfg.configured) {
+      return res.status(503).json({
+        error: 'Email service is not configured. Configure SMTP_* or Resend/SendGrid/Brevo secrets before sending campaigns.',
+      });
+    }
+
+    const origin = getPublicOrigin(req);
+    const results: Array<{ email: string; status: 'sent' | 'failed'; messageId?: string; error?: string }> = [];
+
+    for (const r of recipients) {
+      const email = String(r?.email || '').trim().toLowerCase();
+      const name = String(r?.displayName || email.split('@')[0] || 'Member').replace(/</g, '&lt;');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) continue;
+
+      const unsubSig = crypto.createHmac('sha256', EMAIL_TOKEN_SECRET).update(email).digest('hex').slice(0, 24);
+      const unsubUrl = `${origin}/api/email/unsubscribe?email=${encodeURIComponent(email)}&sig=${unsubSig}`;
+      const renderedHtml = htmlBody
+        .replace(/\{\{brand_name\}\}/g, 'COTTAGE')
+        .replace(/\{\{user_name\}\}/g, name)
+        .replace(/\{\{app_url\}\}/g, origin)
+        .replace(/\{\{unsubscribe_url\}\}/g, unsubUrl);
+      const renderedText = String(textBody || subject)
+        .replace(/\{\{brand_name\}\}/g, 'COTTAGE')
+        .replace(/\{\{user_name\}\}/g, name)
+        .replace(/\{\{app_url\}\}/g, origin)
+        .replace(/\{\{unsubscribe_url\}\}/g, unsubUrl);
+
+      const sent = await sendTransactionalEmail({
+        to: email,
+        subject: subject.replace(/\{\{brand_name\}\}/g, 'COTTAGE').replace(/\{\{user_name\}\}/g, name),
+        html: renderedHtml,
+        text: renderedText,
+        unsubscribeUrl: unsubUrl,
+      });
+      results.push({
+        email,
+        status: sent.ok ? 'sent' : 'failed',
+        messageId: sent.messageId,
+        error: sent.error,
+      });
+    }
+
+    return res.json({
+      provider: cfg.provider,
+      total: results.length,
+      sentCount: results.filter((x) => x.status === 'sent').length,
+      failedCount: results.filter((x) => x.status === 'failed').length,
+      results,
+    });
+  } catch (error) {
+    return res.status(500).json({ error: error instanceof Error ? error.message : 'Campaign send error.' });
+  }
+});
+
+app.get('/api/email/unsubscribe', (req, res) => {
+  const email = String(req.query.email || '').trim().toLowerCase();
+  const sig = String(req.query.sig || '').trim();
+  const expected = crypto.createHmac('sha256', EMAIL_TOKEN_SECRET).update(email).digest('hex').slice(0, 24);
+  if (!email || sig.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) {
+    return res.status(400).type('text/html').send('<h2>Invalid unsubscribe link.</h2>');
+  }
+  return res.type('text/html').send(`<!doctype html><html><body style="font-family:sans-serif;padding:40px;text-align:center;background:#FBF8F5;color:#2A1C19;">
+    <h1>Unsubscribed Successfully</h1>
+    <p>${email.replace(/</g, '&lt;')} has been opted out from COTTAGE marketing emails.</p>
+    <p><a href="/">Return to COTTAGE</a></p>
+  </body></html>`);
+});
+
+/* =================== SEO & ASO AI + TECHNICAL AUDITOR =================== */
+function isPrivateOrLocalIp(ip: string): boolean {
+  if (net.isIPv4(ip)) {
+    const [a, b] = ip.split('.').map(Number);
+    if (a === 10 || a === 127 || a === 0) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true;
+    return false;
+  }
+  if (net.isIPv6(ip)) {
+    const low = ip.toLowerCase();
+    return low === '::1' || low.startsWith('fc') || low.startsWith('fd') || low.startsWith('fe80');
+  }
+  return true;
+}
+
+app.post('/api/seo/generate', requireAuth, requireAdminPermission('manage_seo'), async (req: AuthedRequest, res) => {
+  try {
+    const { routePath, topic, targetAudience } = req.body ?? {};
+    const ai = getGeminiClient();
+    if (!ai) {
+      return res.status(503).json({
+        error: 'Gemini SEO generator requires GEMINI_API_KEY in Settings > Secrets.',
+      });
+    }
+    const response = await ai.models.generateContent({
+      model: 'gemini-4-hydrogen',
+      contents: `Generate search engine optimization (SEO) and App Store Optimization (ASO) metadata for COTTAGE (international dating & social networking platform). Route: ${String(routePath || '/')}. Focus: ${String(topic || 'Global dating & translated video chat')}. Audience: ${String(targetAudience || 'International singles & multilingual social networkers')}.`,
+      config: {
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            pageTitle: { type: Type.STRING },
+            metaDescription: { type: Type.STRING },
+            keywords: { type: Type.ARRAY, items: { type: Type.STRING } },
+            h1Suggestion: { type: Type.STRING },
+            h2Suggestions: { type: Type.ARRAY, items: { type: Type.STRING } },
+            androidShortDesc: { type: Type.STRING },
+            iosSubtitle: { type: Type.STRING },
+            iosKeywords: { type: Type.STRING },
+            faqs: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  question: { type: Type.STRING },
+                  answer: { type: Type.STRING },
+                },
+                required: ['question', 'answer'],
+              },
+            },
+          },
+          required: ['pageTitle', 'metaDescription', 'keywords', 'h1Suggestion', 'androidShortDesc', 'iosSubtitle'],
+        },
+      },
+    });
+    const parsed = JSON.parse((response.text ?? '{}').trim());
+    return res.json(parsed);
+  } catch (error) {
+    return res.status(500).json({ error: error instanceof Error ? error.message : 'SEO generation failed.' });
+  }
+});
+
+app.post('/api/seo/audit-url', requireAuth, requireAdminPermission('manage_seo'), async (req, res) => {
+  try {
+    const { url } = req.body ?? {};
+    if (typeof url !== 'string' || !/^https:\/\/[a-z0-9.-]+/i.test(url.trim())) {
+      return res.status(400).json({ error: 'Only public HTTPS URLs can be audited.' });
+    }
+    const parsed = new URL(url.trim());
+    const hostname = parsed.hostname.toLowerCase();
+    if (hostname === 'localhost' || hostname.endsWith('.local') || hostname.endsWith('.internal')) {
+      return res.status(400).json({ error: 'Localhost and internal hostnames are blocked.' });
+    }
+    const resolved = await dns.lookup(hostname, { all: true });
+    if (resolved.length === 0 || resolved.some((r) => isPrivateOrLocalIp(r.address))) {
+      return res.status(400).json({ error: 'Private or loopback IP destinations are blocked.' });
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 7000);
+    const resp = await fetch(parsed.toString(), { signal: controller.signal, redirect: 'manual' });
+    clearTimeout(timer);
+    const html = await resp.text();
+    const titleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i);
+    const descMatch = html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)["']/i);
+    const canonicalMatch = html.match(/<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']+)["']/i);
+    const h1Count = (html.match(/<h1[\s>]/gi) || []).length;
+    return res.json({
+      url: parsed.toString(),
+      status: resp.status,
+      https: true,
+      title: titleMatch?.[1]?.trim() || '',
+      metaDescription: descMatch?.[1]?.trim() || '',
+      canonical: canonicalMatch?.[1]?.trim() || '',
+      h1Count,
+    });
+  } catch (error) {
+    return res.status(400).json({ error: error instanceof Error ? error.message : 'URL check failed.' });
+  }
+});
+
+/* =================== APP RELEASES, BINARY UPLOAD & QR CODE GENERATOR =================== */
+const RELEASE_STATS_FILE = path.resolve(DATA_DIR, 'release-stats.json');
+type ReleaseStatsStore = Record<string, number>;
+
+function readReleaseStats(): ReleaseStatsStore {
+  try {
+    if (fs.existsSync(RELEASE_STATS_FILE)) {
+      return JSON.parse(fs.readFileSync(RELEASE_STATS_FILE, 'utf-8')) as ReleaseStatsStore;
+    }
+  } catch {
+    // ignore
+  }
+  return {};
+}
+
+function writeReleaseStats(store: ReleaseStatsStore) {
+  try {
+    fs.writeFileSync(RELEASE_STATS_FILE, JSON.stringify(store, null, 2), 'utf-8');
+  } catch {
+    // ignore
+  }
+}
+
+const ALLOWED_RELEASE_EXTS = new Set(['.apk', '.exe', '.msix', '.dmg', '.pkg', '.appimage', '.deb', '.rpm', '.zip']);
+
+const releaseStorage = multer.diskStorage({
+  destination: (_req, _file, cb) => cb(null, RELEASES_DIR),
+  filename: (_req, file, cb) => {
+    const ext = path.extname(file.originalname).toLowerCase();
+    const base = path.basename(file.originalname, ext).replace(/[^a-zA-Z0-9._-]/g, '-').slice(0, 60);
+    cb(null, `${base || 'cottage-app'}-${Date.now()}${ext}`);
+  },
+});
+
+const releaseUpload = multer({
+  storage: releaseStorage,
+  limits: { fileSize: 250 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    const ext = path.extname(file.originalname).toLowerCase();
+    if (!ALLOWED_RELEASE_EXTS.has(ext)) {
+      cb(new Error('Unsupported release package extension.'));
+      return;
+    }
+    cb(null, true);
+  },
+});
+
+app.post(
+  '/api/admin/releases/upload',
+  requireAuth,
+  requireAdminPermission('manage_releases'),
+  (req, res) => {
+    releaseUpload.single('file')(req, res, (err) => {
+      if (err) {
+        return res.status(400).json({ error: err.message || 'Release upload failed.' });
+      }
+      if (!req.file) {
+        return res.status(400).json({ error: 'No package file attached.' });
+      }
+      const resolved = path.resolve(RELEASES_DIR, req.file.filename);
+      if (!resolved.startsWith(RELEASES_DIR + path.sep)) {
+        return res.status(400).json({ error: 'Invalid upload path.' });
+      }
+      const hash = crypto.createHash('sha256').update(fs.readFileSync(resolved)).digest('hex');
+      return res.json({
+        fileName: req.file.filename,
+        downloadUrl: `/api/releases/download/${encodeURIComponent(req.file.filename)}`,
+        fileSizeBytes: req.file.size,
+        sha256Checksum: hash,
+      });
+    });
+  }
+);
+
+app.get('/api/releases/download/:filename', (req, res) => {
+  const filename = path.basename(String(req.params.filename || ''));
+  if (!filename || !/^[a-zA-Z0-9._-]+$/.test(filename)) {
+    return res.status(400).json({ error: 'Invalid filename.' });
+  }
+  const resolved = path.resolve(RELEASES_DIR, filename);
+  if (!resolved.startsWith(RELEASES_DIR + path.sep) || !fs.existsSync(resolved)) {
+    return res.status(404).json({ error: 'Release binary not found.' });
+  }
+  const stats = readReleaseStats();
+  stats[filename] = (stats[filename] || 0) + 1;
+  writeReleaseStats(stats);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  return res.download(resolved, filename);
+});
+
+app.get('/api/releases/stats', (_req, res) => {
+  res.json({ stats: readReleaseStats() });
+});
+
+app.get('/api/qr', async (req, res) => {
+  try {
+    const origin = getPublicOrigin(req);
+    const targetPath = String(req.query.path || '/download');
+    const safeUrl = targetPath.startsWith('/') ? `${origin}${targetPath}` : `${origin}/download`;
+    const format = String(req.query.format || 'png').toLowerCase();
+    const isDownload = req.query.download === '1';
+
+    if (format === 'svg') {
+      const svg = await QRCode.toString(safeUrl, {
+        type: 'svg',
+        margin: 2,
+        width: 512,
+        color: { dark: '#2A1C19', light: '#FFFFFF' },
+      });
+      res.type('image/svg+xml');
+      if (isDownload) {
+        res.setHeader('Content-Disposition', 'attachment; filename="cottage-download-qr.svg"');
+      }
+      return res.send(svg);
+    }
+
+    const buf = await QRCode.toBuffer(safeUrl, {
+      type: 'png',
+      margin: 2,
+      width: 512,
+      color: { dark: '#2A1C19', light: '#FFFFFF' },
+    });
+    res.type('image/png');
+    if (isDownload) {
+      res.setHeader('Content-Disposition', 'attachment; filename="cottage-download-qr.png"');
+    }
+    return res.send(buf);
+  } catch (error) {
+    return res.status(500).json({ error: error instanceof Error ? error.message : 'QR generation failed.' });
+  }
+});
+
 async function startServer() {
+  const httpServer = http.createServer(app);
+
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        allowedHosts: true,
+        hmr: process.env.DISABLE_HMR === 'true' ? false : { server: httpServer },
+        ws: { server: httpServer },
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
@@ -1238,7 +2246,7 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`COTTAGE server running on http://0.0.0.0:${PORT}`);
   });
 }

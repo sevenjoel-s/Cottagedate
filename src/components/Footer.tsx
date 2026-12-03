@@ -26,7 +26,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenInvite, uid })
   };
 
   return (
-    <footer className="bg-gradient-to-br from-indigo-950 via-purple-950 to-slate-950 text-slate-200 border-t border-white/10">
+    <footer className="bg-gradient-to-br from-[#2E1918] via-[#4A2220] to-[#1D1211] text-stone-200 border-t border-white/10">
       <div className="max-w-7xl mx-auto px-6 py-14">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10">
           {/* Brand & Mission */}
@@ -39,14 +39,14 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenInvite, uid })
               />
               <div>
                 <div className="text-xl font-bold tracking-tight text-white">COTTAGE</div>
-                <div className="text-xs text-rose-300">Meet People. Build Connections. Find Your Story.</div>
+                <div className="text-xs text-[#F4A259]">Meet People. Build Connections. Find Your Story.</div>
               </div>
             </div>
-            <p className="text-sm text-slate-300 leading-relaxed max-w-sm">
+            <p className="text-sm text-stone-300 leading-relaxed max-w-sm">
               Connecting thoughtful people across continents with real-time translated chat, live voice & video calls, and verified community profiles.
             </p>
             <div className="pt-2">
-              <div className="text-xs font-semibold text-slate-400 mb-2.5">Share COTTAGE</div>
+              <div className="text-xs font-semibold text-stone-400 mb-2.5">Share COTTAGE</div>
               <div className="flex flex-wrap items-center gap-2">
                 <a
                   href={`https://wa.me/?text=${encodeURIComponent(shareMsg)}`}
@@ -88,7 +88,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenInvite, uid })
           {/* Navigation Columns */}
           <div className="md:col-span-2 space-y-3">
             <h4 className="text-sm font-semibold text-white">Platform</h4>
-            <ul className="space-y-2 text-sm text-slate-300">
+            <ul className="space-y-2 text-sm text-stone-300">
               <li>
                 <button type="button" onClick={() => onNavigate('home')} className="hover:text-white transition-colors cursor-pointer">
                   Home
@@ -109,12 +109,22 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenInvite, uid })
                   Membership Plans
                 </button>
               </li>
+              <li>
+                <button type="button" onClick={() => onNavigate('download')} className="hover:text-white transition-colors cursor-pointer">
+                  Download App
+                </button>
+              </li>
             </ul>
           </div>
 
           <div className="md:col-span-3 space-y-3">
             <h4 className="text-sm font-semibold text-white">Company & Trust</h4>
-            <ul className="space-y-2 text-sm text-slate-300">
+            <ul className="space-y-2 text-sm text-stone-300">
+              <li>
+                <button type="button" onClick={() => onNavigate('advertise')} className="hover:text-white transition-colors cursor-pointer">
+                  Advertise With Us
+                </button>
+              </li>
               <li>
                 <button type="button" onClick={() => onNavigate('about')} className="hover:text-white transition-colors cursor-pointer">
                   About COTTAGE
@@ -153,13 +163,13 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenInvite, uid })
               />
               <div className="space-y-2">
                 <div className="text-sm font-semibold text-white">Scan & Join</div>
-                <p className="text-xs text-slate-300 max-w-[160px]">
+                <p className="text-xs text-stone-300 max-w-[160px]">
                   Share this QR code or generate a custom invite link.
                 </p>
                 <button
                   type="button"
                   onClick={onOpenInvite}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-300 hover:text-amber-200 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#F4A259] hover:text-amber-200 cursor-pointer"
                 >
                   <Share2 className="w-3.5 h-3.5" />
                   Generate Invite Link
@@ -169,7 +179,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenInvite, uid })
           </div>
         </div>
 
-        <div className="mt-12 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+        <div className="mt-12 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-400">
           <div>© {new Date().getFullYear()} COTTAGE International. All rights reserved.</div>
           <div className="flex items-center gap-4">
             <span>18+ Verified Community</span>

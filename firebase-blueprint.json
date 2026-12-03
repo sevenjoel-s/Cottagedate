@@ -369,7 +369,7 @@
         "actorEmail": { "type": "string", "maxLength": 200 },
         "actorRole": { "type": "string", "maxLength": 80 },
         "action": { "type": "string", "maxLength": 120 },
-        "targetType": { "type": "string", "enum": ["pricingPlan", "coupon", "platformSettings", "paymentGateway", "subscription", "payment", "refund", "adminRole", "adminUser", "user", "report", "supportTicket"] },
+        "targetType": { "type": "string", "enum": ["pricingPlan", "coupon", "platformSettings", "paymentGateway", "subscription", "payment", "refund", "adminRole", "adminUser", "user", "report", "supportTicket", "adPlacement", "adCampaign", "adNetwork", "emailTemplate", "emailCampaign", "seoConfig", "seoRedirect", "appRelease"] },
         "targetId": { "type": "string", "maxLength": 128 },
         "summary": { "type": "string", "maxLength": 400 },
         "oldValue": { "type": "string", "maxLength": 2000 },
@@ -598,6 +598,291 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["ownerId", "targetUid", "createdAt"]
+    },
+    "AdPlacement": {
+      "title": "AdPlacement",
+      "description": "Configurable advertising slot pricing, media rules, and rotation behavior.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "slotKey": { "type": "string", "maxLength": 64 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "description": { "type": "string", "maxLength": 400 },
+        "deviceTarget": { "type": "string", "enum": ["all", "desktop", "mobile"] },
+        "recommendedDimensions": { "type": "string", "maxLength": 80 },
+        "allowedMediaTypes": { "type": "array" },
+        "maxAdsRotating": { "type": "integer" },
+        "rotationMode": { "type": "string", "enum": ["equal", "weighted"] },
+        "imageFit": { "type": "string", "enum": ["cover", "contain"] },
+        "enabled": { "type": "boolean" },
+        "dailyPriceUsd": { "type": "number" },
+        "weeklyPriceUsd": { "type": "number" },
+        "monthlyPriceUsd": { "type": "number" },
+        "cpmPriceUsd": { "type": "number" },
+        "popupDelaySeconds": { "type": "integer" },
+        "popupFrequencyHours": { "type": "integer" },
+        "sortOrder": { "type": "integer" },
+        "updatedBy": { "type": "string", "maxLength": 200 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "slotKey", "name", "deviceTarget", "allowedMediaTypes", "maxAdsRotating", "rotationMode", "imageFit", "enabled", "dailyPriceUsd", "weeklyPriceUsd", "monthlyPriceUsd", "cpmPriceUsd", "sortOrder", "updatedAt"]
+    },
+    "AdvertiserProfile": {
+      "title": "AdvertiserProfile",
+      "description": "Advertiser company and billing profile.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "companyName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "contactName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "contactEmail": { "type": "string", "maxLength": 200 },
+        "contactPhone": { "type": "string", "maxLength": 60 },
+        "websiteUrl": { "type": "string", "maxLength": 500 },
+        "billingCountry": { "type": "string", "maxLength": 80 },
+        "taxId": { "type": "string", "maxLength": 80 },
+        "isSuspended": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "companyName", "contactName", "contactEmail", "createdAt", "updatedAt"]
+    },
+    "AdCampaign": {
+      "title": "AdCampaign",
+      "description": "Booked and moderated advertisement campaign.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "advertiserUid": { "type": "string", "maxLength": 128 },
+        "advertiserEmail": { "type": "string", "maxLength": 200 },
+        "companyName": { "type": "string", "maxLength": 120 },
+        "placementId": { "type": "string", "maxLength": 64 },
+        "slotKey": { "type": "string", "maxLength": 64 },
+        "placementName": { "type": "string", "maxLength": 100 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "headline": { "type": "string", "maxLength": 200 },
+        "ctaLabel": { "type": "string", "maxLength": 40 },
+        "targetUrl": { "type": "string", "maxLength": 1000 },
+        "openInNewTab": { "type": "boolean" },
+        "mediaUrl": { "type": "string", "maxLength": 1000 },
+        "mediaType": { "type": "string", "enum": ["image", "gif", "video"] },
+        "deviceVisibility": { "type": "array" },
+        "pricingModel": { "type": "string", "enum": ["daily", "weekly", "monthly", "cpm"] },
+        "durationCount": { "type": "integer" },
+        "targetImpressions": { "type": "integer" },
+        "weight": { "type": "integer" },
+        "currency": { "type": "string", "enum": ["USD", "ETB", "EUR", "GBP", "KES", "AED"] },
+        "baseAmount": { "type": "number" },
+        "discountAmount": { "type": "number" },
+        "taxAmount": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "couponCode": { "type": "string", "maxLength": 32 },
+        "paymentGateway": { "type": "string", "maxLength": 40 },
+        "paymentReference": { "type": "string", "maxLength": 160 },
+        "paymentStatus": { "type": "string", "enum": ["unpaid", "pending", "paid", "refunded"] },
+        "status": { "type": "string", "enum": ["draft", "pending_payment", "paid", "pending_approval", "approved", "scheduled", "active", "paused", "rejected", "completed", "expired", "cancelled", "refunded"] },
+        "rejectionReason": { "type": "string", "maxLength": 400 },
+        "startDate": { "type": "string", "maxLength": 32 },
+        "endDate": { "type": "string", "maxLength": 32 },
+        "impressions": { "type": "integer" },
+        "clicks": { "type": "integer" },
+        "invoiceNumber": { "type": "string", "maxLength": 64 },
+        "approvedBy": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "advertiserUid", "advertiserEmail", "companyName", "placementId", "slotKey", "placementName", "title", "targetUrl", "openInNewTab", "mediaUrl", "mediaType", "deviceVisibility", "pricingModel", "durationCount", "weight", "currency", "baseAmount", "discountAmount", "taxAmount", "totalAmount", "paymentStatus", "status", "startDate", "endDate", "impressions", "clicks", "invoiceNumber", "createdAt", "updatedAt"]
+    },
+    "AdNetworkSettings": {
+      "title": "AdNetworkSettings",
+      "description": "Public client IDs and policy flags for AdSense/AdMob and internal ads.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "adsenseEnabled": { "type": "boolean" },
+        "adsenseClientId": { "type": "string", "maxLength": 128 },
+        "adsenseApprovalStatus": { "type": "string", "enum": ["not_configured", "pending_review", "approved"] },
+        "admobEnabled": { "type": "boolean" },
+        "admobAppId": { "type": "string", "maxLength": 128 },
+        "admobBannerUnitId": { "type": "string", "maxLength": 128 },
+        "admobInterstitialUnitId": { "type": "string", "maxLength": 128 },
+        "adRevenueTaxPercent": { "type": "number" },
+        "autoApprovePaidAds": { "type": "boolean" },
+        "bannedKeywords": { "type": "array" },
+        "updatedBy": { "type": "string", "maxLength": 200 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "adsenseEnabled", "adsenseApprovalStatus", "admobEnabled", "adRevenueTaxPercent", "autoApprovePaidAds", "bannedKeywords", "updatedAt"]
+    },
+    "SeoRouteConfig": {
+      "title": "SeoRouteConfig",
+      "description": "Per-route SEO metadata, OpenGraph, canonical, robots directive, and Schema.org configuration.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "routePath": { "type": "string", "maxLength": 160 },
+        "pageTitle": { "type": "string", "maxLength": 160 },
+        "metaDescription": { "type": "string", "maxLength": 400 },
+        "keywords": { "type": "array" },
+        "canonicalUrl": { "type": "string", "maxLength": 500 },
+        "ogTitle": { "type": "string", "maxLength": 160 },
+        "ogDescription": { "type": "string", "maxLength": 400 },
+        "ogImage": { "type": "string", "maxLength": 1000 },
+        "twitterCard": { "type": "string", "enum": ["summary", "summary_large_image"] },
+        "robotsDirective": { "type": "string", "enum": ["index, follow", "noindex, nofollow", "noindex, follow"] },
+        "schemaType": { "type": "string", "maxLength": 64 },
+        "faqJson": { "type": "array" },
+        "updatedBy": { "type": "string", "maxLength": 200 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "routePath", "pageTitle", "metaDescription", "keywords", "canonicalUrl", "ogTitle", "ogDescription", "ogImage", "twitterCard", "robotsDirective", "schemaType", "updatedAt"]
+    },
+    "SeoRedirectRule": {
+      "title": "SeoRedirectRule",
+      "description": "Managed 301/302 URL redirect rule.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "fromPath": { "type": "string", "maxLength": 200 },
+        "toPath": { "type": "string", "maxLength": 500 },
+        "statusCode": { "type": "integer" },
+        "isActive": { "type": "boolean" },
+        "hitsCount": { "type": "integer" },
+        "createdBy": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "fromPath", "toPath", "statusCode", "isActive", "hitsCount", "createdAt"]
+    },
+    "AsoMetadata": {
+      "title": "AsoMetadata",
+      "description": "App Store Optimization metadata for Google Play and Apple App Store.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "appName": { "type": "string", "maxLength": 100 },
+        "androidShortDesc": { "type": "string", "maxLength": 200 },
+        "androidFullDesc": { "type": "string", "maxLength": 4500 },
+        "iosSubtitle": { "type": "string", "maxLength": 80 },
+        "iosPromotionalText": { "type": "string", "maxLength": 240 },
+        "iosKeywords": { "type": "string", "maxLength": 200 },
+        "playStoreUrl": { "type": "string", "maxLength": 500 },
+        "appStoreUrl": { "type": "string", "maxLength": 500 },
+        "testFlightUrl": { "type": "string", "maxLength": 500 },
+        "privacyPolicyUrl": { "type": "string", "maxLength": 500 },
+        "supportUrl": { "type": "string", "maxLength": 500 },
+        "searchConsoleConnected": { "type": "boolean" },
+        "searchConsoleProperty": { "type": "string", "maxLength": 200 },
+        "ga4MeasurementId": { "type": "string", "maxLength": 64 },
+        "updatedBy": { "type": "string", "maxLength": 200 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "appName", "androidShortDesc", "androidFullDesc", "iosSubtitle", "iosPromotionalText", "iosKeywords", "searchConsoleConnected", "updatedAt"]
+    },
+    "EmailTemplate": {
+      "title": "EmailTemplate",
+      "description": "Transactional and campaign HTML/text email template.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "key": { "type": "string", "maxLength": 64 },
+        "name": { "type": "string", "maxLength": 100 },
+        "category": { "type": "string", "enum": ["transactional", "billing", "advertising", "marketing", "system"] },
+        "subject": { "type": "string", "maxLength": 200 },
+        "htmlBody": { "type": "string", "maxLength": 12000 },
+        "textBody": { "type": "string", "maxLength": 6000 },
+        "placeholders": { "type": "array" },
+        "isActive": { "type": "boolean" },
+        "updatedBy": { "type": "string", "maxLength": 200 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "key", "name", "category", "subject", "htmlBody", "textBody", "placeholders", "isActive", "updatedAt"]
+    },
+    "EmailSubscriber": {
+      "title": "EmailSubscriber",
+      "description": "Consenting email subscriber and opt-out state.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 200 },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "language": { "type": "string", "maxLength": 16 },
+        "status": { "type": "string", "enum": ["subscribed", "unsubscribed", "bounced"] },
+        "source": { "type": "string", "enum": ["signup", "footer", "admin", "advertiser"] },
+        "marketingConsent": { "type": "boolean" },
+        "consentTimestamp": { "type": "string", "maxLength": 64 },
+        "unsubscribeToken": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "email", "status", "source", "marketingConsent", "createdAt", "updatedAt"]
+    },
+    "EmailCampaign": {
+      "title": "EmailCampaign",
+      "description": "Batch newsletter or promotional email campaign log.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 140 },
+        "subject": { "type": "string", "maxLength": 200 },
+        "htmlBody": { "type": "string", "maxLength": 15000 },
+        "textBody": { "type": "string", "maxLength": 6000 },
+        "audienceSegment": { "type": "string", "enum": ["all_subscribers", "verified_members", "premium_members", "advertisers"] },
+        "status": { "type": "string", "enum": ["draft", "scheduled", "sending", "sent", "failed"] },
+        "scheduledFor": { "type": "string", "maxLength": 64 },
+        "totalRecipients": { "type": "integer" },
+        "sentCount": { "type": "integer" },
+        "failedCount": { "type": "integer" },
+        "createdBy": { "type": "string", "maxLength": 200 },
+        "sentAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "subject", "htmlBody", "textBody", "audienceSegment", "status", "totalRecipients", "sentCount", "failedCount", "createdBy", "createdAt"]
+    },
+    "EmailLog": {
+      "title": "EmailLog",
+      "description": "SMTP/API email delivery audit log without exposing raw tokens.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "recipientEmail": { "type": "string", "maxLength": 200 },
+        "templateKey": { "type": "string", "maxLength": 64 },
+        "campaignId": { "type": "string", "maxLength": 128 },
+        "subject": { "type": "string", "maxLength": 200 },
+        "provider": { "type": "string", "maxLength": 64 },
+        "status": { "type": "string", "enum": ["sent", "failed", "queued"] },
+        "messageId": { "type": "string", "maxLength": 200 },
+        "errorMessage": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "recipientEmail", "subject", "provider", "status", "createdAt"]
+    },
+    "AppRelease": {
+      "title": "AppRelease",
+      "description": "Published multi-platform app release package, store link, and SHA-256 verification.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "platform": { "type": "string", "maxLength": 40 },
+        "platformLabel": { "type": "string", "maxLength": 100 },
+        "version": { "type": "string", "maxLength": 40 },
+        "buildNumber": { "type": "string", "maxLength": 40 },
+        "channel": { "type": "string", "enum": ["stable", "beta"] },
+        "fileName": { "type": "string", "maxLength": 200 },
+        "downloadUrl": { "type": "string", "maxLength": 1000 },
+        "storeUrl": { "type": "string", "maxLength": 1000 },
+        "fileSizeBytes": { "type": "integer" },
+        "sha256Checksum": { "type": "string", "maxLength": 128 },
+        "minOsRequirement": { "type": "string", "maxLength": 120 },
+        "releaseNotes": { "type": "string", "maxLength": 2000 },
+        "isLatest": { "type": "boolean" },
+        "isRecommended": { "type": "boolean" },
+        "isPublished": { "type": "boolean" },
+        "downloadsCount": { "type": "integer" },
+        "uploadedBy": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "platform", "platformLabel", "version", "buildNumber", "channel", "downloadUrl", "fileSizeBytes", "sha256Checksum", "minOsRequirement", "releaseNotes", "isLatest", "isRecommended", "isPublished", "downloadsCount", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -712,6 +997,54 @@
     "/favorites/{favId}": {
       "schema": { "$ref": "#/entities/FavoriteRecord" },
       "description": "User favorite profile bookmarks."
+    },
+    "/adPlacements/{placementId}": {
+      "schema": { "$ref": "#/entities/AdPlacement" },
+      "description": "Advertising placement slot definitions and pricing."
+    },
+    "/advertiserProfiles/{uid}": {
+      "schema": { "$ref": "#/entities/AdvertiserProfile" },
+      "description": "Advertiser business profiles."
+    },
+    "/adCampaigns/{campaignId}": {
+      "schema": { "$ref": "#/entities/AdCampaign" },
+      "description": "Booked and scheduled ad campaigns."
+    },
+    "/adNetworks/{networkId}": {
+      "schema": { "$ref": "#/entities/AdNetworkSettings" },
+      "description": "Global AdSense/AdMob and internal ad policy flags."
+    },
+    "/seoConfigs/{routeId}": {
+      "schema": { "$ref": "#/entities/SeoRouteConfig" },
+      "description": "Per-route SEO metadata, OG tags, and JSON-LD config."
+    },
+    "/seoRedirects/{redirectId}": {
+      "schema": { "$ref": "#/entities/SeoRedirectRule" },
+      "description": "Managed 301/302 URL redirects."
+    },
+    "/asoMetadata/{docId}": {
+      "schema": { "$ref": "#/entities/AsoMetadata" },
+      "description": "Google Play & Apple App Store optimization metadata."
+    },
+    "/emailTemplates/{templateId}": {
+      "schema": { "$ref": "#/entities/EmailTemplate" },
+      "description": "Editable transactional & newsletter HTML email templates."
+    },
+    "/emailSubscribers/{subscriberId}": {
+      "schema": { "$ref": "#/entities/EmailSubscriber" },
+      "description": "Opt-in email subscribers with unsubscribe consent."
+    },
+    "/emailCampaigns/{campaignId}": {
+      "schema": { "$ref": "#/entities/EmailCampaign" },
+      "description": "Admin email marketing campaigns."
+    },
+    "/emailLogs/{logId}": {
+      "schema": { "$ref": "#/entities/EmailLog" },
+      "description": "Email delivery and failure logs."
+    },
+    "/appReleases/{releaseId}": {
+      "schema": { "$ref": "#/entities/AppRelease" },
+      "description": "Official native & PWA download metadata."
     }
   }
 }

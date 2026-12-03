@@ -239,7 +239,7 @@ export const RolesAndAuditPanel: React.FC<RolesAndAuditPanelProps> = ({
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-200/70 dark:bg-white/5 rounded-xl">
+        <div className="flex flex-wrap items-center gap-1 p-1 bg-stone-200/70 dark:bg-white/5 rounded-xl">
           {canManageRoles && (
             <>
               <button
@@ -247,8 +247,8 @@ export const RolesAndAuditPanel: React.FC<RolesAndAuditPanelProps> = ({
                 onClick={() => setSubView('roles')}
                 className={`px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer ${
                   subView === 'roles'
-                    ? 'bg-white dark:bg-[#222033] text-[#222033] dark:text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-300'
+                    ? 'bg-white dark:bg-[#2A1C19] text-[#2A1C19] dark:text-white shadow-sm'
+                    : 'text-stone-600 dark:text-stone-300'
                 }`}
               >
                 Roles & Permissions ({effectiveRoles.length})
@@ -258,8 +258,8 @@ export const RolesAndAuditPanel: React.FC<RolesAndAuditPanelProps> = ({
                 onClick={() => setSubView('admins')}
                 className={`px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer ${
                   subView === 'admins'
-                    ? 'bg-white dark:bg-[#222033] text-[#222033] dark:text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-300'
+                    ? 'bg-white dark:bg-[#2A1C19] text-[#2A1C19] dark:text-white shadow-sm'
+                    : 'text-stone-600 dark:text-stone-300'
                 }`}
               >
                 Admin Staff ({adminUsers.length})
@@ -272,8 +272,8 @@ export const RolesAndAuditPanel: React.FC<RolesAndAuditPanelProps> = ({
               onClick={() => setSubView('audit')}
               className={`px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer ${
                 subView === 'audit'
-                  ? 'bg-white dark:bg-[#222033] text-[#222033] dark:text-white shadow-sm'
-                  : 'text-slate-600 dark:text-slate-300'
+                  ? 'bg-white dark:bg-[#2A1C19] text-[#2A1C19] dark:text-white shadow-sm'
+                  : 'text-stone-600 dark:text-stone-300'
               }`}
             >
               Audit Logs ({auditLogs.length})
@@ -282,15 +282,15 @@ export const RolesAndAuditPanel: React.FC<RolesAndAuditPanelProps> = ({
         </div>
 
         {/* Live Role Preview Simulator */}
-        <div className="flex items-center gap-2 bg-white dark:bg-[#222033] border border-slate-200 dark:border-white/10 rounded-xl px-3 py-1.5">
-          <Eye className="w-3.5 h-3.5 text-[#5B3CC4]" />
-          <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+        <div className="flex items-center gap-2 bg-white dark:bg-[#2A1C19] border border-stone-200 dark:border-white/10 rounded-xl px-3 py-1.5">
+          <Eye className="w-3.5 h-3.5 text-[#B43E46]" />
+          <span className="text-[11px] font-semibold text-stone-600 dark:text-stone-300">
             Preview Role View:
           </span>
           <select
             value={simulatedRoleId}
             onChange={(e) => onChangeSimulatedRoleId(e.target.value)}
-            className="text-xs font-bold text-[#5B3CC4] dark:text-[#FFB45C] bg-transparent focus:outline-none cursor-pointer"
+            className="text-xs font-bold text-[#B43E46] dark:text-[#F4A259] bg-transparent focus:outline-none cursor-pointer"
           >
             <option value="actual">My Actual Role ({adminRoleName})</option>
             {effectiveRoles.map((r) => (
@@ -306,7 +306,7 @@ export const RolesAndAuditPanel: React.FC<RolesAndAuditPanelProps> = ({
       {subView === 'roles' && canManageRoles && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs text-slate-600 dark:text-slate-300">
+            <p className="text-xs text-stone-600 dark:text-stone-300">
               Customize built-in roles or create custom roles with exact module permissions.
             </p>
             <div className="flex items-center gap-2">
@@ -314,7 +314,7 @@ export const RolesAndAuditPanel: React.FC<RolesAndAuditPanelProps> = ({
                 <button
                   type="button"
                   onClick={handleSeedDefaultRoles}
-                  className="px-3.5 py-2 rounded-xl border border-[#5B3CC4]/40 text-xs font-semibold text-[#5B3CC4] dark:text-[#FFB45C] hover:bg-[#5B3CC4]/5 cursor-pointer"
+                  className="px-3.5 py-2 rounded-xl border border-[#B43E46]/40 text-xs font-semibold text-[#B43E46] dark:text-[#F4A259] hover:bg-[#B43E46]/5 cursor-pointer"
                 >
                   Save Built-In Roles to Firestore
                 </button>
@@ -331,7 +331,7 @@ export const RolesAndAuditPanel: React.FC<RolesAndAuditPanelProps> = ({
                     isSystem: false,
                   });
                 }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#5B3CC4] text-white text-xs font-semibold hover:bg-[#4b2fb0] cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#B43E46] text-white text-xs font-semibold hover:bg-[#963138] cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Create Custom Role
@@ -343,36 +343,36 @@ export const RolesAndAuditPanel: React.FC<RolesAndAuditPanelProps> = ({
             {effectiveRoles.map((role) => (
               <div
                 key={role.id}
-                className="bg-white dark:bg-[#222033] border border-slate-200 dark:border-white/10 rounded-2xl p-5 flex flex-col justify-between space-y-4"
+                className="bg-white dark:bg-[#2A1C19] border border-stone-200 dark:border-white/10 rounded-2xl p-5 flex flex-col justify-between space-y-4"
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <ShieldCheck className="w-4 h-4 text-[#5B3CC4]" />
-                      <h3 className="font-bold text-sm text-[#222033] dark:text-white">
+                      <ShieldCheck className="w-4 h-4 text-[#B43E46]" />
+                      <h3 className="font-bold text-sm text-[#2A1C19] dark:text-white">
                         {role.name}
                       </h3>
                     </div>
-                    <span className="text-[11px] font-semibold text-slate-500 tabular-nums">
+                    <span className="text-[11px] font-semibold text-stone-500 tabular-nums">
                       {role.permissions.length} perms
                     </span>
                   </div>
-                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                  <p className="text-xs text-stone-600 dark:text-stone-300 leading-relaxed">
                     {role.description}
                   </p>
-                  <div className="pt-1 flex flex-wrap gap-x-2 gap-y-1 text-[11px] text-slate-500">
+                  <div className="pt-1 flex flex-wrap gap-x-2 gap-y-1 text-[11px] text-stone-500">
                     {role.permissions.slice(0, 5).map((p) => (
                       <span key={p}>· {p.replace(/_/g, ' ')}</span>
                     ))}
                     {role.permissions.length > 5 && (
-                      <span className="font-semibold text-[#5B3CC4] dark:text-[#FFB45C]">
+                      <span className="font-semibold text-[#B43E46] dark:text-[#F4A259]">
                         +{role.permissions.length - 5} more
                       </span>
                     )}
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-white/10">
+                <div className="flex items-center justify-between pt-3 border-t border-stone-100 dark:border-white/10">
                   <button
                     type="button"
                     onClick={() => {
@@ -385,7 +385,7 @@ export const RolesAndAuditPanel: React.FC<RolesAndAuditPanelProps> = ({
                         isSystem: role.isSystem,
                       });
                     }}
-                    className="text-xs font-semibold text-[#5B3CC4] dark:text-[#FFB45C] hover:underline cursor-pointer"
+                    className="text-xs font-semibold text-[#B43E46] dark:text-[#F4A259] hover:underline cursor-pointer"
                   >
                     Customize Permissions
                   </button>
@@ -415,7 +415,7 @@ export const RolesAndAuditPanel: React.FC<RolesAndAuditPanelProps> = ({
                           },
                         })
                       }
-                      className="text-xs font-semibold text-[#F36B8F] hover:underline cursor-pointer"
+                      className="text-xs font-semibold text-[#E86F52] hover:underline cursor-pointer"
                     >
                       Delete
                     </button>
@@ -432,15 +432,15 @@ export const RolesAndAuditPanel: React.FC<RolesAndAuditPanelProps> = ({
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
           <form
             onSubmit={handleSaveRole}
-            className="bg-white dark:bg-[#222033] border border-slate-200 dark:border-white/10 rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4 my-8"
+            className="bg-white dark:bg-[#2A1C19] border border-stone-200 dark:border-white/10 rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4 my-8"
           >
-            <h3 className="text-base font-bold text-[#222033] dark:text-white">
+            <h3 className="text-base font-bold text-[#2A1C19] dark:text-white">
               {isNewRole ? 'Create Custom Admin Role' : `Customize Role: ${editingRole.name}`}
             </h3>
 
             <div className="grid sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-200 mb-1">
                   Role Name
                 </label>
                 <input
@@ -448,11 +448,11 @@ export const RolesAndAuditPanel: React.FC<RolesAndAuditPanelProps> = ({
                   required
                   value={editingRole.name}
                   onChange={(e) => setEditingRole({ ...editingRole, name: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-200 mb-1">
                   Role ID
                 </label>
                 <input
@@ -461,20 +461,20 @@ export const RolesAndAuditPanel: React.FC<RolesAndAuditPanelProps> = ({
                   disabled={!isNewRole}
                   value={editingRole.id}
                   onChange={(e) => setEditingRole({ ...editingRole, id: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm font-mono disabled:opacity-60"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm font-mono disabled:opacity-60"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+              <label className="block text-xs font-semibold text-stone-700 dark:text-stone-200 mb-1">
                 Description
               </label>
               <input
                 type="text"
                 value={editingRole.description}
                 onChange={(e) => setEditingRole({ ...editingRole, description: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
               />
             </div>
 
@@ -488,7 +488,7 @@ export const RolesAndAuditPanel: React.FC<RolesAndAuditPanelProps> = ({
                 ] as const
               ).map((grp) => (
                 <div key={grp} className="space-y-1.5">
-                  <div className="text-[11px] font-bold uppercase tracking-wide text-[#5B3CC4] dark:text-[#FFB45C]">
+                  <div className="text-[11px] font-bold uppercase tracking-wide text-[#B43E46] dark:text-[#F4A259]">
                     {grp}
                   </div>
                   <div className="grid sm:grid-cols-2 gap-2">
@@ -497,7 +497,7 @@ export const RolesAndAuditPanel: React.FC<RolesAndAuditPanelProps> = ({
                       return (
                         <label
                           key={perm.key}
-                          className="flex items-center gap-2 p-2 rounded-lg border border-slate-200 dark:border-white/10 text-xs cursor-pointer hover:bg-slate-50 dark:hover:bg-white/5"
+                          className="flex items-center gap-2 p-2 rounded-lg border border-stone-200 dark:border-white/10 text-xs cursor-pointer hover:bg-stone-50 dark:hover:bg-white/5"
                         >
                           <input
                             type="checkbox"
@@ -508,7 +508,7 @@ export const RolesAndAuditPanel: React.FC<RolesAndAuditPanelProps> = ({
                                 : editingRole.permissions.filter((k) => k !== perm.key);
                               setEditingRole({ ...editingRole, permissions: next });
                             }}
-                            className="accent-[#5B3CC4]"
+                            className="accent-[#B43E46]"
                           />
                           <span>{perm.label}</span>
                         </label>
@@ -523,13 +523,13 @@ export const RolesAndAuditPanel: React.FC<RolesAndAuditPanelProps> = ({
               <button
                 type="button"
                 onClick={() => setEditingRole(null)}
-                className="px-4 py-2 rounded-xl border border-slate-300 dark:border-white/15 text-xs font-semibold cursor-pointer"
+                className="px-4 py-2 rounded-xl border border-stone-300 dark:border-white/15 text-xs font-semibold cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-5 py-2 rounded-xl bg-[#5B3CC4] text-white text-xs font-semibold hover:bg-[#4b2fb0] inline-flex items-center gap-1.5 cursor-pointer"
+                className="px-5 py-2 rounded-xl bg-[#B43E46] text-white text-xs font-semibold hover:bg-[#963138] inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <CheckSquare className="w-3.5 h-3.5" />
                 Save Role
@@ -544,16 +544,16 @@ export const RolesAndAuditPanel: React.FC<RolesAndAuditPanelProps> = ({
         <div className="grid lg:grid-cols-12 gap-6">
           <form
             onSubmit={handleAssignAdminUser}
-            className="lg:col-span-5 bg-white dark:bg-[#222033] border border-slate-200 dark:border-white/10 rounded-2xl p-6 space-y-4 h-fit"
+            className="lg:col-span-5 bg-white dark:bg-[#2A1C19] border border-stone-200 dark:border-white/10 rounded-2xl p-6 space-y-4 h-fit"
           >
             <div className="flex items-center gap-2">
-              <KeyRound className="w-4 h-4 text-[#5B3CC4]" />
-              <h3 className="font-bold text-sm text-[#222033] dark:text-white">
+              <KeyRound className="w-4 h-4 text-[#B43E46]" />
+              <h3 className="font-bold text-sm text-[#2A1C19] dark:text-white">
                 Assign Administrative Staff
               </h3>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+              <label className="block text-xs font-semibold text-stone-700 dark:text-stone-200 mb-1">
                 Firebase User UID
               </label>
               <input
@@ -562,11 +562,11 @@ export const RolesAndAuditPanel: React.FC<RolesAndAuditPanelProps> = ({
                 value={assignUid}
                 onChange={(e) => setAssignUid(e.target.value)}
                 placeholder="Paste verified user UID"
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm font-mono"
+                className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm font-mono"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+              <label className="block text-xs font-semibold text-stone-700 dark:text-stone-200 mb-1">
                 Verified Email
               </label>
               <input
@@ -575,11 +575,11 @@ export const RolesAndAuditPanel: React.FC<RolesAndAuditPanelProps> = ({
                 value={assignEmail}
                 onChange={(e) => setAssignEmail(e.target.value)}
                 placeholder="staff@cottage.app"
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+              <label className="block text-xs font-semibold text-stone-700 dark:text-stone-200 mb-1">
                 Display Name
               </label>
               <input
@@ -587,17 +587,17 @@ export const RolesAndAuditPanel: React.FC<RolesAndAuditPanelProps> = ({
                 value={assignName}
                 onChange={(e) => setAssignName(e.target.value)}
                 placeholder="e.g. Selamawit K."
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+              <label className="block text-xs font-semibold text-stone-700 dark:text-stone-200 mb-1">
                 RBAC Role
               </label>
               <select
                 value={assignRoleId}
                 onChange={(e) => setAssignRoleId(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
               >
                 {effectiveRoles.map((r) => (
                   <option key={r.id} value={r.id}>
@@ -606,45 +606,45 @@ export const RolesAndAuditPanel: React.FC<RolesAndAuditPanelProps> = ({
                 ))}
               </select>
             </div>
-            <label className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer">
+            <label className="flex items-center gap-2 text-xs font-medium text-stone-700 dark:text-stone-200 cursor-pointer">
               <input
                 type="checkbox"
                 checked={assignStepUp}
                 onChange={(e) => setAssignStepUp(e.target.checked)}
-                className="accent-[#5B3CC4]"
+                className="accent-[#B43E46]"
               />
               Require step-up phrase verification for sensitive actions
             </label>
             <button
               type="submit"
-              className="w-full py-2.5 rounded-xl bg-[#5B3CC4] text-white text-xs font-semibold hover:bg-[#4b2fb0] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              className="w-full py-2.5 rounded-xl bg-[#B43E46] text-white text-xs font-semibold hover:bg-[#963138] inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <UserCheck className="w-4 h-4" />
               Grant Admin Role
             </button>
           </form>
 
-          <div className="lg:col-span-7 bg-white dark:bg-[#222033] border border-slate-200 dark:border-white/10 rounded-2xl p-6 space-y-4">
-            <h3 className="font-bold text-sm text-[#222033] dark:text-white">
+          <div className="lg:col-span-7 bg-white dark:bg-[#2A1C19] border border-stone-200 dark:border-white/10 rounded-2xl p-6 space-y-4">
+            <h3 className="font-bold text-sm text-[#2A1C19] dark:text-white">
               Authorized Admin Accounts
             </h3>
             <div className="space-y-3">
               {adminUsers.length === 0 ? (
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-stone-500">
                   Only Bootstrap Super Admins are currently active. Add delegated Finance, Moderator, Support, or SEO roles on the left.
                 </p>
               ) : (
                 adminUsers.map((au) => (
                   <div
                     key={au.uid}
-                    className="p-4 rounded-xl border border-slate-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-3"
+                    className="p-4 rounded-xl border border-stone-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-3"
                   >
                     <div>
-                      <div className="font-bold text-sm text-[#222033] dark:text-white">
+                      <div className="font-bold text-sm text-[#2A1C19] dark:text-white">
                         {au.displayName} ·{' '}
-                        <span className="text-[#5B3CC4] dark:text-[#FFB45C]">{au.roleName}</span>
+                        <span className="text-[#B43E46] dark:text-[#F4A259]">{au.roleName}</span>
                       </div>
-                      <div className="text-xs text-slate-500">
+                      <div className="text-xs text-stone-500">
                         {au.email} · UID: <span className="font-mono">{au.uid}</span> ·{' '}
                         {au.isActive ? 'Active' : 'Disabled'}
                       </div>
@@ -675,7 +675,7 @@ export const RolesAndAuditPanel: React.FC<RolesAndAuditPanelProps> = ({
                           },
                         })
                       }
-                      className="p-2 rounded-lg text-slate-400 hover:text-[#F36B8F] cursor-pointer"
+                      className="p-2 rounded-lg text-stone-400 hover:text-[#E86F52] cursor-pointer"
                       aria-label="Revoke admin user"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -694,19 +694,19 @@ export const RolesAndAuditPanel: React.FC<RolesAndAuditPanelProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-3 flex-1">
               <div className="relative flex-1 min-w-[220px]">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={auditSearch}
                   onChange={(e) => setAuditSearch(e.target.value)}
                   placeholder="Search audit logs by actor email, action, summary, or target ID..."
-                  className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#222033] text-sm"
+                  className="w-full pl-9 pr-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#2A1C19] text-sm"
                 />
               </div>
               <select
                 value={auditTypeFilter}
                 onChange={(e) => setAuditTypeFilter(e.target.value)}
-                className="px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#222033] text-xs font-semibold"
+                className="px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#2A1C19] text-xs font-semibold"
               >
                 <option value="all">All Target Types</option>
                 <option value="pricingPlan">Pricing Plans</option>
@@ -742,17 +742,17 @@ export const RolesAndAuditPanel: React.FC<RolesAndAuditPanelProps> = ({
                   ])
                 )
               }
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#222033] text-xs font-semibold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#2A1C19] text-xs font-semibold cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
               Export Audit CSV
             </button>
           </div>
 
-          <div className="bg-white dark:bg-[#222033] border border-slate-200 dark:border-white/10 rounded-2xl divide-y divide-slate-100 dark:divide-white/5">
+          <div className="bg-white dark:bg-[#2A1C19] border border-stone-200 dark:border-white/10 rounded-2xl divide-y divide-stone-100 dark:divide-white/5">
             {filteredLogs.length === 0 ? (
-              <div className="p-10 text-center text-sm text-slate-500">
-                <History className="w-6 h-6 mx-auto mb-2 text-slate-400" />
+              <div className="p-10 text-center text-sm text-stone-500">
+                <History className="w-6 h-6 mx-auto mb-2 text-stone-400" />
                 No matching audit events recorded yet.
               </div>
             ) : (
@@ -760,28 +760,28 @@ export const RolesAndAuditPanel: React.FC<RolesAndAuditPanelProps> = ({
                 <div key={log.id} className="p-4 space-y-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 text-xs">
-                      <span className="font-bold text-[#5B3CC4] dark:text-[#FFB45C]">
+                      <span className="font-bold text-[#B43E46] dark:text-[#F4A259]">
                         {log.action}
                       </span>
-                      <span className="text-slate-400">·</span>
-                      <span className="text-slate-600 dark:text-slate-300 font-medium">
+                      <span className="text-stone-400">·</span>
+                      <span className="text-stone-600 dark:text-stone-300 font-medium">
                         {log.actorEmail} ({log.actorRole})
                       </span>
                     </div>
-                    <span className="text-[11px] text-slate-500 tabular-nums">
+                    <span className="text-[11px] text-stone-500 tabular-nums">
                       {toDateObj(log.createdAt)?.toLocaleString() || 'Just now'}
                     </span>
                   </div>
-                  <p className="text-sm text-[#222033] dark:text-white">{log.summary}</p>
+                  <p className="text-sm text-[#2A1C19] dark:text-white">{log.summary}</p>
                   {(log.oldValue || log.newValue) && (
                     <div className="grid sm:grid-cols-2 gap-2 pt-1 text-[11px] font-mono">
                       {log.oldValue && (
-                        <div className="p-2 rounded-lg bg-[#F8F7FC] dark:bg-white/5 text-slate-600 dark:text-slate-300 break-all">
+                        <div className="p-2 rounded-lg bg-[#FBF8F5] dark:bg-white/5 text-stone-600 dark:text-stone-300 break-all">
                           OLD: {log.oldValue}
                         </div>
                       )}
                       {log.newValue && (
-                        <div className="p-2 rounded-lg bg-[#F8F7FC] dark:bg-white/5 text-slate-600 dark:text-slate-300 break-all">
+                        <div className="p-2 rounded-lg bg-[#FBF8F5] dark:bg-white/5 text-stone-600 dark:text-stone-300 break-all">
                           NEW: {log.newValue}
                         </div>
                       )}

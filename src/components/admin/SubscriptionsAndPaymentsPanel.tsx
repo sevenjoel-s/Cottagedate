@@ -847,7 +847,7 @@ export const SubscriptionsAndPaymentsPanel: React.FC<SubscriptionsAndPaymentsPan
     <div className="space-y-6">
       {/* Header & Controls */}
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-200/70 dark:bg-white/5 rounded-xl">
+        <div className="flex flex-wrap items-center gap-1 p-1 bg-stone-200/70 dark:bg-white/5 rounded-xl">
           {[
             { id: 'subscriptions', label: `Subscriptions (${subscriptions.length})` },
             { id: 'submissions', label: `Verification Queue (${pendingSubmissionsCount})` },
@@ -863,8 +863,8 @@ export const SubscriptionsAndPaymentsPanel: React.FC<SubscriptionsAndPaymentsPan
               }}
               className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                 subView === item.id
-                  ? 'bg-white dark:bg-[#222033] text-[#222033] dark:text-white shadow-sm'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-[#222033]'
+                  ? 'bg-white dark:bg-[#261B18] text-[#2A1C19] dark:text-white shadow-sm'
+                  : 'text-stone-600 dark:text-stone-300 hover:text-[#2A1C19]'
               }`}
             >
               {item.label}
@@ -881,7 +881,7 @@ export const SubscriptionsAndPaymentsPanel: React.FC<SubscriptionsAndPaymentsPan
                 setGrantPlanId(plans[0]?.id || '');
                 setGrantOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#5B3CC4] text-white text-xs font-semibold hover:bg-[#4b2fb0] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#B43E46] text-white text-xs font-semibold hover:bg-[#963138] cursor-pointer"
             >
               <UserPlus className="w-3.5 h-3.5" />
               Grant / Change Plan
@@ -923,7 +923,7 @@ export const SubscriptionsAndPaymentsPanel: React.FC<SubscriptionsAndPaymentsPan
                     ])
               )
             }
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#222033] text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#261B18] text-xs font-semibold text-stone-700 dark:text-stone-200 hover:bg-stone-50 cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
             Export CSV
@@ -935,7 +935,7 @@ export const SubscriptionsAndPaymentsPanel: React.FC<SubscriptionsAndPaymentsPan
       {(failedPaymentsCount > 0 || pastDueSubsCount > 0) && (
         <div className="rounded-xl border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900 dark:text-amber-200">
           <div className="flex items-center gap-2 font-medium">
-            <ShieldAlert className="w-4 h-4 text-[#FFB45C] shrink-0" />
+            <ShieldAlert className="w-4 h-4 text-[#F4A259] shrink-0" />
             <span>
               Attention: <strong className="tabular-nums">{pastDueSubsCount}</strong> past-due renewals and{' '}
               <strong className="tabular-nums">{failedPaymentsCount}</strong> failed payment attempts recorded.
@@ -947,7 +947,7 @@ export const SubscriptionsAndPaymentsPanel: React.FC<SubscriptionsAndPaymentsPan
               setSubView('payments');
               setStatusFilter('failed');
             }}
-            className="font-semibold text-[#5B3CC4] dark:text-[#FFB45C] hover:underline cursor-pointer"
+            className="font-semibold text-[#B43E46] dark:text-[#F4A259] hover:underline cursor-pointer"
           >
             Review Failed Payments →
           </button>
@@ -957,19 +957,19 @@ export const SubscriptionsAndPaymentsPanel: React.FC<SubscriptionsAndPaymentsPan
       {/* Search & Status Filter */}
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[220px]">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search by member name, email, UID, receipt, or transaction ID..."
-            className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#222033] text-sm text-[#222033] dark:text-white"
+            className="w-full pl-9 pr-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#261B18] text-sm text-[#2A1C19] dark:text-white"
           />
         </div>
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#222033] text-xs font-semibold text-slate-700 dark:text-slate-200"
+          className="px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#261B18] text-xs font-semibold text-stone-700 dark:text-stone-200"
         >
           <option value="all">All Statuses</option>
           {subView === 'subscriptions' && (
@@ -1003,10 +1003,10 @@ export const SubscriptionsAndPaymentsPanel: React.FC<SubscriptionsAndPaymentsPan
 
       {/* VIEW 1: Subscriptions Table */}
       {subView === 'subscriptions' && (
-        <div className="bg-white dark:bg-[#222033] border border-slate-200 dark:border-white/10 rounded-2xl overflow-hidden">
+        <div className="bg-white dark:bg-[#261B18] border border-stone-200 dark:border-white/10 rounded-2xl overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-[#F8F7FC] dark:bg-white/5 border-b border-slate-200 dark:border-white/10 text-xs text-slate-600 dark:text-slate-300">
+              <thead className="bg-[#FBF8F5] dark:bg-white/5 border-b border-stone-200 dark:border-white/10 text-xs text-stone-600 dark:text-stone-300">
                 <tr>
                   <th className="px-4 py-3 font-semibold">Subscriber</th>
                   <th className="px-4 py-3 font-semibold">Plan & Locked Rate</th>
@@ -1016,10 +1016,10 @@ export const SubscriptionsAndPaymentsPanel: React.FC<SubscriptionsAndPaymentsPan
                   <th className="px-4 py-3 font-semibold text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-white/5">
+              <tbody className="divide-y divide-stone-100 dark:divide-white/5">
                 {filteredSubscriptions.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-10 text-center text-slate-500">
+                    <td colSpan={6} className="px-4 py-10 text-center text-stone-500">
                       No matching subscriptions found.
                     </td>
                   </tr>
@@ -1027,24 +1027,24 @@ export const SubscriptionsAndPaymentsPanel: React.FC<SubscriptionsAndPaymentsPan
                   filteredSubscriptions.map((s) => {
                     const endObj = toDateObj(s.currentPeriodEnd);
                     return (
-                      <tr key={s.id} className="hover:bg-slate-50/70 dark:hover:bg-white/5">
+                      <tr key={s.id} className="hover:bg-stone-50/70 dark:hover:bg-white/5">
                         <td className="px-4 py-3">
                           <button
                             type="button"
                             onClick={() => setHistoryUid(s.uid)}
                             className="text-left group cursor-pointer"
                           >
-                            <div className="font-semibold text-[#222033] dark:text-white group-hover:text-[#5B3CC4]">
+                            <div className="font-semibold text-[#2A1C19] dark:text-white group-hover:text-[#B43E46]">
                               {s.userName || profilesById[s.uid]?.displayName || 'Member'}
                             </div>
-                            <div className="text-xs text-slate-500">{s.userEmail}</div>
+                            <div className="text-xs text-stone-500">{s.userEmail}</div>
                           </button>
                         </td>
                         <td className="px-4 py-3">
-                          <div className="font-semibold text-[#222033] dark:text-white">
+                          <div className="font-semibold text-[#2A1C19] dark:text-white">
                             {s.planName}
                           </div>
-                          <div className="text-xs text-slate-500 tabular-nums">
+                          <div className="text-xs text-stone-500 tabular-nums">
                             {formatMoney(s.lockedPrice, s.currency)} / {s.billingCycle}
                           </div>
                         </td>
@@ -1055,16 +1055,16 @@ export const SubscriptionsAndPaymentsPanel: React.FC<SubscriptionsAndPaymentsPan
                                 ? 'text-emerald-700 dark:text-emerald-400'
                                 : s.status === 'past_due'
                                 ? 'text-amber-600'
-                                : 'text-[#F36B8F]'
+                                : 'text-[#E86F52]'
                             }`}
                           >
                             {s.status}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-300 tabular-nums">
+                        <td className="px-4 py-3 text-xs text-stone-600 dark:text-stone-300 tabular-nums">
                           {endObj ? endObj.toLocaleDateString() : '—'}
                         </td>
-                        <td className="px-4 py-3 text-xs text-slate-500">
+                        <td className="px-4 py-3 text-xs text-stone-500">
                           {s.priceChangeConsentStatus} · {s.autoRenew ? 'Auto-renew' : 'Manual'}
                         </td>
                         <td className="px-4 py-3 text-right">
@@ -1073,7 +1073,7 @@ export const SubscriptionsAndPaymentsPanel: React.FC<SubscriptionsAndPaymentsPan
                               <button
                                 type="button"
                                 onClick={() => handleExtendSubscription(s, 30)}
-                                className="px-2.5 py-1 rounded-lg border border-slate-300 dark:border-white/15 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 cursor-pointer"
+                                className="px-2.5 py-1 rounded-lg border border-stone-300 dark:border-white/15 text-[11px] font-semibold text-stone-700 dark:text-stone-200 hover:bg-stone-50 cursor-pointer"
                               >
                                 +30d
                               </button>
@@ -1081,7 +1081,7 @@ export const SubscriptionsAndPaymentsPanel: React.FC<SubscriptionsAndPaymentsPan
                                 type="button"
                                 onClick={() => handleSendRenewalReminder(s)}
                                 title="Send renewal reminder"
-                                className="p-1.5 rounded-lg border border-slate-300 dark:border-white/15 text-[#5B3CC4] dark:text-[#FFB45C] hover:bg-slate-50 cursor-pointer"
+                                className="p-1.5 rounded-lg border border-stone-300 dark:border-white/15 text-[#B43E46] dark:text-[#F4A259] hover:bg-stone-50 cursor-pointer"
                               >
                                 <BellRing className="w-3.5 h-3.5" />
                               </button>
@@ -1125,7 +1125,7 @@ export const SubscriptionsAndPaymentsPanel: React.FC<SubscriptionsAndPaymentsPan
                                         },
                                       })
                                     }
-                                    className="px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-500/15 text-[#F36B8F] text-[11px] font-semibold cursor-pointer"
+                                    className="px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-500/15 text-[#E86F52] text-[11px] font-semibold cursor-pointer"
                                   >
                                     Cancel
                                   </button>
@@ -1154,18 +1154,18 @@ export const SubscriptionsAndPaymentsPanel: React.FC<SubscriptionsAndPaymentsPan
 
       {/* VIEW 2: Verification Queue */}
       {subView === 'submissions' && (
-        <div className="bg-white dark:bg-[#222033] border border-slate-200 dark:border-white/10 rounded-2xl divide-y divide-slate-100 dark:divide-white/5">
+        <div className="bg-white dark:bg-[#261B18] border border-stone-200 dark:border-white/10 rounded-2xl divide-y divide-stone-100 dark:divide-white/5">
           {filteredSubmissions.length === 0 ? (
-            <div className="p-10 text-center text-sm text-slate-500">
+            <div className="p-10 text-center text-sm text-stone-500">
               No payment submissions match the current filter.
             </div>
           ) : (
             filteredSubmissions.map((sub) => (
               <div key={sub.id} className="p-4 flex flex-wrap items-center justify-between gap-4">
                 <div className="space-y-1">
-                  <div className="font-bold text-sm text-[#222033] dark:text-white">
+                  <div className="font-bold text-sm text-[#2A1C19] dark:text-white">
                     {sub.userName || sub.userEmail} ·{' '}
-                    <span className="uppercase text-[#5B3CC4] dark:text-[#FFB45C]">
+                    <span className="uppercase text-[#B43E46] dark:text-[#F4A259]">
                       {sub.planName || sub.plan}
                     </span>{' '}
                     (
@@ -1174,12 +1174,12 @@ export const SubscriptionsAndPaymentsPanel: React.FC<SubscriptionsAndPaymentsPan
                     </span>
                     )
                   </div>
-                  <div className="text-xs text-slate-600 dark:text-slate-300">
+                  <div className="text-xs text-stone-600 dark:text-stone-300">
                     Gateway: <strong>{(sub.gateway || 'paypal').toUpperCase()}</strong> · TX:{' '}
                     <span className="font-mono">{sub.paypalTransactionId}</span> · {sub.userEmail}
                     {sub.couponCode ? ` · Coupon: ${sub.couponCode}` : ''}
                   </div>
-                  {sub.notes && <div className="text-xs text-slate-500">Note: {sub.notes}</div>}
+                  {sub.notes && <div className="text-xs text-stone-500">Note: {sub.notes}</div>}
                 </div>
                 <div className="flex items-center gap-2">
                   {sub.status === 'pending' && canManagePayments ? (
@@ -1195,7 +1195,7 @@ export const SubscriptionsAndPaymentsPanel: React.FC<SubscriptionsAndPaymentsPan
                       <button
                         type="button"
                         onClick={() => handleApproveOrRejectSubmission(sub, 'rejected')}
-                        className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-[#F36B8F] text-white text-xs font-semibold hover:bg-rose-600 cursor-pointer"
+                        className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-[#E86F52] text-white text-xs font-semibold hover:bg-rose-600 cursor-pointer"
                       >
                         <XCircle className="w-3.5 h-3.5" />
                         Reject
@@ -1208,7 +1208,7 @@ export const SubscriptionsAndPaymentsPanel: React.FC<SubscriptionsAndPaymentsPan
                           ? 'text-emerald-700 dark:text-emerald-400'
                           : sub.status === 'pending'
                           ? 'text-amber-600'
-                          : 'text-[#F36B8F]'
+                          : 'text-[#E86F52]'
                       }`}
                     >
                       {sub.status}
@@ -1223,10 +1223,10 @@ export const SubscriptionsAndPaymentsPanel: React.FC<SubscriptionsAndPaymentsPan
 
       {/* VIEW 3: Payments & Receipts Ledger */}
       {subView === 'payments' && (
-        <div className="bg-white dark:bg-[#222033] border border-slate-200 dark:border-white/10 rounded-2xl overflow-hidden">
+        <div className="bg-white dark:bg-[#261B18] border border-stone-200 dark:border-white/10 rounded-2xl overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-[#F8F7FC] dark:bg-white/5 border-b border-slate-200 dark:border-white/10 text-xs text-slate-600 dark:text-slate-300">
+              <thead className="bg-[#FBF8F5] dark:bg-white/5 border-b border-stone-200 dark:border-white/10 text-xs text-stone-600 dark:text-stone-300">
                 <tr>
                   <th className="px-4 py-3 font-semibold">Receipt & Date</th>
                   <th className="px-4 py-3 font-semibold">Member</th>
@@ -1236,10 +1236,10 @@ export const SubscriptionsAndPaymentsPanel: React.FC<SubscriptionsAndPaymentsPan
                   <th className="px-4 py-3 font-semibold text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-white/5">
+              <tbody className="divide-y divide-stone-100 dark:divide-white/5">
                 {filteredPayments.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-10 text-center text-slate-500">
+                    <td colSpan={6} className="px-4 py-10 text-center text-stone-500">
                       No payment ledger entries match.
                     </td>
                   </tr>
@@ -1248,12 +1248,12 @@ export const SubscriptionsAndPaymentsPanel: React.FC<SubscriptionsAndPaymentsPan
                     const dt = toDateObj(p.createdAt);
                     const refundableRemaining = Math.max(0, p.totalAmount - (p.refundedAmount || 0));
                     return (
-                      <tr key={p.id} className="hover:bg-slate-50/70 dark:hover:bg-white/5">
+                      <tr key={p.id} className="hover:bg-stone-50/70 dark:hover:bg-white/5">
                         <td className="px-4 py-3">
-                          <div className="font-mono text-xs font-bold text-[#222033] dark:text-white">
+                          <div className="font-mono text-xs font-bold text-[#2A1C19] dark:text-white">
                             {p.receiptNumber}
                           </div>
-                          <div className="text-[11px] text-slate-500 tabular-nums">
+                          <div className="text-[11px] text-stone-500 tabular-nums">
                             {dt ? dt.toLocaleDateString() : '—'}
                           </div>
                         </td>
@@ -1261,26 +1261,26 @@ export const SubscriptionsAndPaymentsPanel: React.FC<SubscriptionsAndPaymentsPan
                           <button
                             type="button"
                             onClick={() => setHistoryUid(p.uid)}
-                            className="text-left hover:text-[#5B3CC4] cursor-pointer"
+                            className="text-left hover:text-[#B43E46] cursor-pointer"
                           >
-                            <div className="font-medium text-[#222033] dark:text-white">
+                            <div className="font-medium text-[#2A1C19] dark:text-white">
                               {p.userName || 'Member'} · {p.planName}
                             </div>
-                            <div className="text-xs text-slate-500">{p.userEmail}</div>
+                            <div className="text-xs text-stone-500">{p.userEmail}</div>
                           </button>
                         </td>
                         <td className="px-4 py-3">
-                          <div className="text-xs font-semibold uppercase text-slate-700 dark:text-slate-200">
+                          <div className="text-xs font-semibold uppercase text-stone-700 dark:text-stone-200">
                             {p.gateway}
                           </div>
-                          <div className="text-[11px] font-mono text-slate-500">{p.gatewayTxId}</div>
+                          <div className="text-[11px] font-mono text-stone-500">{p.gatewayTxId}</div>
                         </td>
                         <td className="px-4 py-3 text-right tabular-nums">
-                          <div className="font-bold text-[#222033] dark:text-white">
+                          <div className="font-bold text-[#2A1C19] dark:text-white">
                             {formatMoney(p.totalAmount, p.currency)}
                           </div>
                           {p.refundedAmount > 0 && (
-                            <div className="text-[11px] text-[#F36B8F]">
+                            <div className="text-[11px] text-[#E86F52]">
                               Refunded: {formatMoney(p.refundedAmount, p.currency)}
                             </div>
                           )}
@@ -1292,7 +1292,7 @@ export const SubscriptionsAndPaymentsPanel: React.FC<SubscriptionsAndPaymentsPan
                                 ? 'text-emerald-700 dark:text-emerald-400'
                                 : p.status === 'pending'
                                 ? 'text-amber-600'
-                                : 'text-[#F36B8F]'
+                                : 'text-[#E86F52]'
                             }`}
                           >
                             {p.status}
@@ -1304,7 +1304,7 @@ export const SubscriptionsAndPaymentsPanel: React.FC<SubscriptionsAndPaymentsPan
                               type="button"
                               onClick={() => setReceiptPayment(p)}
                               title="View receipt"
-                              className="p-1.5 rounded-lg border border-slate-300 dark:border-white/15 text-slate-600 dark:text-slate-300 hover:bg-slate-50 cursor-pointer"
+                              className="p-1.5 rounded-lg border border-stone-300 dark:border-white/15 text-stone-600 dark:text-stone-300 hover:bg-stone-50 cursor-pointer"
                             >
                               <FileText className="w-3.5 h-3.5" />
                             </button>
@@ -1320,7 +1320,7 @@ export const SubscriptionsAndPaymentsPanel: React.FC<SubscriptionsAndPaymentsPan
                                 <button
                                   type="button"
                                   onClick={() => handleVerifyLedgerPayment(p, 'failed')}
-                                  className="px-2.5 py-1 rounded-lg bg-[#F36B8F] text-white text-[11px] font-semibold cursor-pointer"
+                                  className="px-2.5 py-1 rounded-lg bg-[#E86F52] text-white text-[11px] font-semibold cursor-pointer"
                                 >
                                   Fail
                                 </button>
@@ -1335,7 +1335,7 @@ export const SubscriptionsAndPaymentsPanel: React.FC<SubscriptionsAndPaymentsPan
                                     setRefundTarget(p);
                                     setRefundAmount(refundableRemaining.toFixed(2));
                                   }}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-500/15 text-[#F36B8F] text-[11px] font-semibold cursor-pointer"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-500/15 text-[#E86F52] text-[11px] font-semibold cursor-pointer"
                                 >
                                   <RotateCcw className="w-3 h-3" />
                                   Refund
@@ -1355,10 +1355,10 @@ export const SubscriptionsAndPaymentsPanel: React.FC<SubscriptionsAndPaymentsPan
 
       {/* VIEW 4: Refunds Ledger */}
       {subView === 'refunds' && (
-        <div className="bg-white dark:bg-[#222033] border border-slate-200 dark:border-white/10 rounded-2xl overflow-hidden">
+        <div className="bg-white dark:bg-[#261B18] border border-stone-200 dark:border-white/10 rounded-2xl overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-[#F8F7FC] dark:bg-white/5 border-b border-slate-200 dark:border-white/10 text-xs text-slate-600 dark:text-slate-300">
+              <thead className="bg-[#FBF8F5] dark:bg-white/5 border-b border-stone-200 dark:border-white/10 text-xs text-stone-600 dark:text-stone-300">
                 <tr>
                   <th className="px-4 py-3 font-semibold">Refund Reference</th>
                   <th className="px-4 py-3 font-semibold">Member</th>
@@ -1367,29 +1367,29 @@ export const SubscriptionsAndPaymentsPanel: React.FC<SubscriptionsAndPaymentsPan
                   <th className="px-4 py-3 font-semibold">Issued By</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-white/5">
+              <tbody className="divide-y divide-stone-100 dark:divide-white/5">
                 {refunds.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-4 py-10 text-center text-slate-500">
+                    <td colSpan={5} className="px-4 py-10 text-center text-stone-500">
                       No refunds issued.
                     </td>
                   </tr>
                 ) : (
                   refunds.map((rf) => (
-                    <tr key={rf.id} className="hover:bg-slate-50/70 dark:hover:bg-white/5">
-                      <td className="px-4 py-3 font-mono text-xs text-[#222033] dark:text-white">
+                    <tr key={rf.id} className="hover:bg-stone-50/70 dark:hover:bg-white/5">
+                      <td className="px-4 py-3 font-mono text-xs text-[#2A1C19] dark:text-white">
                         {rf.gatewayRefundId || rf.id}
                       </td>
-                      <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-300">
+                      <td className="px-4 py-3 text-xs text-stone-600 dark:text-stone-300">
                         {rf.userEmail}
                       </td>
-                      <td className="px-4 py-3 text-right font-bold text-[#F36B8F] tabular-nums">
+                      <td className="px-4 py-3 text-right font-bold text-[#E86F52] tabular-nums">
                         {formatMoney(rf.amount, rf.currency)}
                       </td>
-                      <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-300">
+                      <td className="px-4 py-3 text-xs text-stone-600 dark:text-stone-300">
                         {rf.reason}
                       </td>
-                      <td className="px-4 py-3 text-xs text-slate-500">{rf.issuedBy}</td>
+                      <td className="px-4 py-3 text-xs text-stone-500">{rf.issuedBy}</td>
                     </tr>
                   ))
                 )}
@@ -1404,31 +1404,31 @@ export const SubscriptionsAndPaymentsPanel: React.FC<SubscriptionsAndPaymentsPan
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
           <form
             onSubmit={handleGrantOrChangePlan}
-            className="bg-white dark:bg-[#222033] border border-slate-200 dark:border-white/10 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4"
+            className="bg-white dark:bg-[#261B18] border border-stone-200 dark:border-white/10 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-[#222033] dark:text-white flex items-center gap-2">
-                <CreditCard className="w-4 h-4 text-[#5B3CC4]" />
+              <h3 className="text-base font-bold text-[#2A1C19] dark:text-white flex items-center gap-2">
+                <CreditCard className="w-4 h-4 text-[#B43E46]" />
                 Assign / Upgrade / Downgrade Subscription
               </h3>
               <button
                 type="button"
                 onClick={() => setGrantOpen(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="p-1.5 rounded-lg text-stone-400 hover:text-stone-600 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+              <label className="block text-xs font-semibold text-stone-700 dark:text-stone-200 mb-1">
                 Member Account
               </label>
               <select
                 value={grantUid}
                 onChange={(e) => setGrantUid(e.target.value)}
                 required
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
               >
                 {nonAdminAccounts.map((acc) => (
                   <option key={acc.uid} value={acc.uid}>
@@ -1440,14 +1440,14 @@ export const SubscriptionsAndPaymentsPanel: React.FC<SubscriptionsAndPaymentsPan
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+              <label className="block text-xs font-semibold text-stone-700 dark:text-stone-200 mb-1">
                 Target Pricing Plan
               </label>
               <select
                 value={grantPlanId}
                 onChange={(e) => setGrantPlanId(e.target.value)}
                 required
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
               >
                 {plans.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -1458,7 +1458,7 @@ export const SubscriptionsAndPaymentsPanel: React.FC<SubscriptionsAndPaymentsPan
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+              <label className="block text-xs font-semibold text-stone-700 dark:text-stone-200 mb-1">
                 Custom Duration Override (optional days)
               </label>
               <input
@@ -1468,16 +1468,16 @@ export const SubscriptionsAndPaymentsPanel: React.FC<SubscriptionsAndPaymentsPan
                 value={grantDaysOverride}
                 onChange={(e) => setGrantDaysOverride(e.target.value)}
                 placeholder="Leave blank to use plan billing cycle"
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm tabular-nums"
+                className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm tabular-nums"
               />
             </div>
 
-            <label className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer">
+            <label className="flex items-center gap-2 text-xs font-medium text-stone-700 dark:text-stone-200 cursor-pointer">
               <input
                 type="checkbox"
                 checked={grantRecordPayment}
                 onChange={(e) => setGrantRecordPayment(e.target.checked)}
-                className="accent-[#5B3CC4]"
+                className="accent-[#B43E46]"
               />
               Also record a completed manual receipt in the Payments ledger
             </label>
@@ -1486,14 +1486,14 @@ export const SubscriptionsAndPaymentsPanel: React.FC<SubscriptionsAndPaymentsPan
               <button
                 type="button"
                 onClick={() => setGrantOpen(false)}
-                className="px-4 py-2 rounded-xl border border-slate-300 dark:border-white/15 text-xs font-semibold cursor-pointer"
+                className="px-4 py-2 rounded-xl border border-stone-300 dark:border-white/15 text-xs font-semibold cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={granting}
-                className="px-5 py-2 rounded-xl bg-[#5B3CC4] text-white text-xs font-semibold hover:bg-[#4b2fb0] disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer"
+                className="px-5 py-2 rounded-xl bg-[#B43E46] text-white text-xs font-semibold hover:bg-[#963138] disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer"
               >
                 {granting ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
                 Activate Subscription
@@ -1506,42 +1506,42 @@ export const SubscriptionsAndPaymentsPanel: React.FC<SubscriptionsAndPaymentsPan
       {/* User Billing History Modal */}
       {historyUid && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-[#222033] border border-slate-200 dark:border-white/10 rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-5 my-8">
+          <div className="bg-white dark:bg-[#261B18] border border-stone-200 dark:border-white/10 rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-5 my-8">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-base font-bold text-[#222033] dark:text-white">
+                <h3 className="text-base font-bold text-[#2A1C19] dark:text-white">
                   Member Subscription & Billing History
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-stone-500">
                   {profilesById[historyUid]?.displayName || historyUid} · UID: {historyUid}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setHistoryUid(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="p-1.5 rounded-lg text-stone-400 hover:text-stone-600 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="space-y-2">
-              <h4 className="text-xs font-bold uppercase tracking-wide text-slate-500">
+              <h4 className="text-xs font-bold uppercase tracking-wide text-stone-500">
                 Subscriptions ({userHistorySubs.length})
               </h4>
               {userHistorySubs.length === 0 ? (
-                <p className="text-xs text-slate-500">No subscription records yet.</p>
+                <p className="text-xs text-stone-500">No subscription records yet.</p>
               ) : (
                 userHistorySubs.map((s) => (
                   <div
                     key={s.id}
-                    className="p-3 rounded-xl border border-slate-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs"
+                    className="p-3 rounded-xl border border-stone-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs"
                   >
                     <div>
                       <strong>{s.planName}</strong> ({s.status}) ·{' '}
                       {formatMoney(s.lockedPrice, s.currency)}/{s.billingCycle}
                     </div>
-                    <div className="text-slate-500 tabular-nums">
+                    <div className="text-stone-500 tabular-nums">
                       Ends: {toDateObj(s.currentPeriodEnd)?.toLocaleDateString() || '—'}
                     </div>
                   </div>
@@ -1550,16 +1550,16 @@ export const SubscriptionsAndPaymentsPanel: React.FC<SubscriptionsAndPaymentsPan
             </div>
 
             <div className="space-y-2">
-              <h4 className="text-xs font-bold uppercase tracking-wide text-slate-500">
+              <h4 className="text-xs font-bold uppercase tracking-wide text-stone-500">
                 Payments ({userHistoryPays.length})
               </h4>
               {userHistoryPays.length === 0 ? (
-                <p className="text-xs text-slate-500">No payments recorded.</p>
+                <p className="text-xs text-stone-500">No payments recorded.</p>
               ) : (
                 userHistoryPays.map((p) => (
                   <div
                     key={p.id}
-                    className="p-3 rounded-xl border border-slate-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs"
+                    className="p-3 rounded-xl border border-stone-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs"
                   >
                     <div>
                       <span className="font-mono font-bold">{p.receiptNumber}</span> · {p.gateway}{' '}
@@ -1575,7 +1575,7 @@ export const SubscriptionsAndPaymentsPanel: React.FC<SubscriptionsAndPaymentsPan
 
             {userHistoryRefunds.length > 0 && (
               <div className="space-y-2">
-                <h4 className="text-xs font-bold uppercase tracking-wide text-[#F36B8F]">
+                <h4 className="text-xs font-bold uppercase tracking-wide text-[#E86F52]">
                   Refunds ({userHistoryRefunds.length})
                 </h4>
                 {userHistoryRefunds.map((r) => (
@@ -1584,7 +1584,7 @@ export const SubscriptionsAndPaymentsPanel: React.FC<SubscriptionsAndPaymentsPan
                     className="p-3 rounded-xl border border-rose-200 dark:border-rose-500/20 text-xs flex justify-between"
                   >
                     <span>{r.reason}</span>
-                    <span className="font-bold text-[#F36B8F] tabular-nums">
+                    <span className="font-bold text-[#E86F52] tabular-nums">
                       -{formatMoney(r.amount, r.currency)}
                     </span>
                   </div>
@@ -1598,38 +1598,38 @@ export const SubscriptionsAndPaymentsPanel: React.FC<SubscriptionsAndPaymentsPan
       {/* Printable Receipt Modal */}
       {receiptPayment && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#222033] border border-slate-200 dark:border-white/10 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+          <div className="bg-white dark:bg-[#261B18] border border-stone-200 dark:border-white/10 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-[#222033] dark:text-white">
+              <h3 className="text-base font-bold text-[#2A1C19] dark:text-white">
                 Payment Receipt #{receiptPayment.receiptNumber}
               </h3>
               <button
                 type="button"
                 onClick={() => setReceiptPayment(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="p-1.5 rounded-lg text-stone-400 hover:text-stone-600 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="space-y-2 text-xs border-y border-slate-200 dark:border-white/10 py-4 tabular-nums">
+            <div className="space-y-2 text-xs border-y border-stone-200 dark:border-white/10 py-4 tabular-nums">
               <div className="flex justify-between">
-                <span className="text-slate-500">Customer</span>
-                <span className="font-semibold text-[#222033] dark:text-white">
+                <span className="text-stone-500">Customer</span>
+                <span className="font-semibold text-[#2A1C19] dark:text-white">
                   {receiptPayment.userEmail}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">Plan</span>
+                <span className="text-stone-500">Plan</span>
                 <span className="font-semibold">{receiptPayment.planName}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">Gateway / TX ID</span>
+                <span className="text-stone-500">Gateway / TX ID</span>
                 <span className="font-mono">
                   {receiptPayment.gateway} · {receiptPayment.gatewayTxId}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">Base Price</span>
+                <span className="text-stone-500">Base Price</span>
                 <span>{formatMoney(receiptPayment.baseAmount, receiptPayment.currency)}</span>
               </div>
               {receiptPayment.discountAmount > 0 && (
@@ -1640,13 +1640,13 @@ export const SubscriptionsAndPaymentsPanel: React.FC<SubscriptionsAndPaymentsPan
               )}
               {receiptPayment.taxAmount > 0 && (
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Tax</span>
+                  <span className="text-stone-500">Tax</span>
                   <span>{formatMoney(receiptPayment.taxAmount, receiptPayment.currency)}</span>
                 </div>
               )}
               {(receiptPayment.serviceFeeAmount > 0 || receiptPayment.processingFeeAmount > 0) && (
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Service & Processing Fees</span>
+                  <span className="text-stone-500">Service & Processing Fees</span>
                   <span>
                     {formatMoney(
                       receiptPayment.serviceFeeAmount + receiptPayment.processingFeeAmount,
@@ -1655,7 +1655,7 @@ export const SubscriptionsAndPaymentsPanel: React.FC<SubscriptionsAndPaymentsPan
                   </span>
                 </div>
               )}
-              <div className="flex justify-between text-sm font-bold pt-2 border-t border-slate-200 dark:border-white/10">
+              <div className="flex justify-between text-sm font-bold pt-2 border-t border-stone-200 dark:border-white/10">
                 <span>Total Charged</span>
                 <span>{formatMoney(receiptPayment.totalAmount, receiptPayment.currency)}</span>
               </div>
@@ -1664,7 +1664,7 @@ export const SubscriptionsAndPaymentsPanel: React.FC<SubscriptionsAndPaymentsPan
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#5B3CC4] text-white text-xs font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#B43E46] text-white text-xs font-semibold cursor-pointer"
               >
                 <Printer className="w-3.5 h-3.5" />
                 Print Receipt
@@ -1677,20 +1677,20 @@ export const SubscriptionsAndPaymentsPanel: React.FC<SubscriptionsAndPaymentsPan
       {/* Refund Input Modal */}
       {refundTarget && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#222033] border border-slate-200 dark:border-white/10 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+          <div className="bg-white dark:bg-[#261B18] border border-stone-200 dark:border-white/10 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-[#222033] dark:text-white">
+              <h3 className="text-base font-bold text-[#2A1C19] dark:text-white">
                 Issue Authorized Refund
               </h3>
               <button
                 type="button"
                 onClick={() => setRefundTarget(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="p-1.5 rounded-lg text-stone-400 hover:text-stone-600 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-300">
+            <p className="text-xs text-stone-600 dark:text-stone-300">
               Receipt <strong className="font-mono">{refundTarget.receiptNumber}</strong> for{' '}
               <strong>{refundTarget.userEmail}</strong> (Max refundable:{' '}
               <span className="tabular-nums font-bold">
@@ -1702,7 +1702,7 @@ export const SubscriptionsAndPaymentsPanel: React.FC<SubscriptionsAndPaymentsPan
               ).
             </p>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+              <label className="block text-xs font-semibold text-stone-700 dark:text-stone-200 mb-1">
                 Refund Amount ({refundTarget.currency})
               </label>
               <input
@@ -1711,25 +1711,25 @@ export const SubscriptionsAndPaymentsPanel: React.FC<SubscriptionsAndPaymentsPan
                 min="0.01"
                 value={refundAmount}
                 onChange={(e) => setRefundAmount(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm tabular-nums"
+                className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm tabular-nums"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+              <label className="block text-xs font-semibold text-stone-700 dark:text-stone-200 mb-1">
                 Reason for Refund
               </label>
               <textarea
                 rows={2}
                 value={refundReason}
                 onChange={(e) => setRefundReason(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
               />
             </div>
             <div className="flex justify-end gap-2 pt-1">
               <button
                 type="button"
                 onClick={() => setRefundTarget(null)}
-                className="px-4 py-2 rounded-xl border border-slate-300 dark:border-white/15 text-xs font-semibold cursor-pointer"
+                className="px-4 py-2 rounded-xl border border-stone-300 dark:border-white/15 text-xs font-semibold cursor-pointer"
               >
                 Cancel
               </button>
@@ -1749,7 +1749,7 @@ export const SubscriptionsAndPaymentsPanel: React.FC<SubscriptionsAndPaymentsPan
                     onConfirm: executeRefund,
                   })
                 }
-                className="px-4 py-2 rounded-xl bg-[#F36B8F] text-white text-xs font-semibold hover:bg-rose-600 cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-[#E86F52] text-white text-xs font-semibold hover:bg-rose-600 cursor-pointer"
               >
                 Continue to Verification
               </button>

@@ -15,7 +15,7 @@ export const RevenueBarChart: React.FC<{
 
   return (
     <div className="space-y-3">
-      <div className="relative h-48 flex items-end gap-2 pt-6 pb-2 border-b border-slate-200 dark:border-white/10">
+      <div className="relative h-48 flex items-end gap-2 pt-6 pb-2 border-b border-stone-200 dark:border-white/10">
         {data.map((pt, idx) => {
           const pct = Math.max(4, Math.round((pt.value / maxVal) * 100));
           const active = hoverIdx === idx;
@@ -27,7 +27,7 @@ export const RevenueBarChart: React.FC<{
               onMouseLeave={() => setHoverIdx(null)}
             >
               {active && (
-                <div className="absolute -top-1 z-10 px-2 py-1 rounded-lg bg-[#222033] text-white text-[11px] font-semibold tabular-nums whitespace-nowrap shadow-lg">
+                <div className="absolute -top-1 z-10 px-2 py-1 rounded-lg bg-[#2A1C19] text-white text-[11px] font-semibold tabular-nums whitespace-nowrap shadow-lg">
                   {pt.label}: {valuePrefix}
                   {pt.value.toFixed(2)}
                 </div>
@@ -36,15 +36,15 @@ export const RevenueBarChart: React.FC<{
                 style={{ height: `${pct}%` }}
                 className={`w-full max-w-[36px] rounded-t-lg transition-all duration-150 ${
                   active
-                    ? 'bg-[#F36B8F]'
-                    : 'bg-gradient-to-t from-[#5B3CC4] to-[#7c5ee6]'
+                    ? 'bg-[#E86F52]'
+                    : 'bg-gradient-to-t from-[#B43E46] to-[#E86F52]'
                 }`}
               />
             </div>
           );
         })}
       </div>
-      <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+      <div className="flex items-center justify-between gap-2 text-[11px] text-stone-500 dark:text-stone-400 tabular-nums">
         {data.map((pt) => (
           <span key={pt.label} className="flex-1 text-center truncate">
             {pt.label}
@@ -80,8 +80,8 @@ export const UserGrowthLineChart: React.FC<{ data: ChartPoint[] }> = ({ data }) 
       <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-48 overflow-visible">
         <defs>
           <linearGradient id="cottageGrowthGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#F36B8F" stopOpacity="0.28" />
-            <stop offset="100%" stopColor="#F36B8F" stopOpacity="0.02" />
+            <stop offset="0%" stopColor="#E86F52" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#E86F52" stopOpacity="0.02" />
           </linearGradient>
         </defs>
         <line
@@ -90,14 +90,14 @@ export const UserGrowthLineChart: React.FC<{ data: ChartPoint[] }> = ({ data }) 
           x2={width - padX}
           y2={height - padY}
           stroke="currentColor"
-          className="text-slate-200 dark:text-white/10"
+          className="text-stone-200 dark:text-white/10"
         />
         {areaPath && <path d={areaPath} fill="url(#cottageGrowthGrad)" />}
         {linePath && (
           <path
             d={linePath}
             fill="none"
-            stroke="#F36B8F"
+            stroke="#E86F52"
             strokeWidth="2.5"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -105,19 +105,19 @@ export const UserGrowthLineChart: React.FC<{ data: ChartPoint[] }> = ({ data }) 
         )}
         {coords.map((c) => (
           <g key={c.label}>
-            <circle cx={c.x} cy={c.y} r="4" fill="#5B3CC4" stroke="#ffffff" strokeWidth="1.5" />
+            <circle cx={c.x} cy={c.y} r="4" fill="#B43E46" stroke="#ffffff" strokeWidth="1.5" />
             <text
               x={c.x}
               y={c.y - 10}
               textAnchor="middle"
-              className="fill-slate-600 dark:fill-slate-300 text-[10px] font-semibold tabular-nums"
+              className="fill-stone-600 dark:fill-stone-300 text-[10px] font-semibold tabular-nums"
             >
               {c.value}
             </text>
           </g>
         ))}
       </svg>
-      <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+      <div className="flex items-center justify-between gap-2 text-[11px] text-stone-500 dark:text-stone-400 tabular-nums">
         {data.map((pt) => (
           <span key={pt.label} className="flex-1 text-center truncate">
             {pt.label}

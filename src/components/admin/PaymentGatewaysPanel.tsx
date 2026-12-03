@@ -159,16 +159,16 @@ export const PaymentGatewaysPanel: React.FC<PaymentGatewaysPanelProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="bg-white dark:bg-[#222033] border border-slate-200 dark:border-white/10 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white dark:bg-[#2A1C19] border border-stone-200 dark:border-white/10 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#5B3CC4] dark:text-[#FFB45C]">
+          <div className="flex items-center gap-2 text-xs font-semibold text-[#B43E46] dark:text-[#F4A259]">
             <ShieldCheck className="w-4 h-4" />
             <span>Zero-Browser-Secret Architecture</span>
           </div>
-          <h2 className="text-lg font-bold text-[#222033] dark:text-white">
+          <h2 className="text-lg font-bold text-[#2A1C19] dark:text-white">
             Modular Payment Gateways & Webhook Security
           </h2>
-          <p className="text-xs text-slate-600 dark:text-slate-300">
+          <p className="text-xs text-stone-600 dark:text-stone-300">
             API secrets stay exclusively in server environment variables (`Settings → Secrets`). Frontend only receives public merchant routing & backend verification status.
           </p>
         </div>
@@ -178,7 +178,7 @@ export const PaymentGatewaysPanel: React.FC<PaymentGatewaysPanelProps> = ({
             type="button"
             onClick={fetchHealth}
             disabled={loadingHealth}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-white/15 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-stone-300 dark:border-white/15 text-xs font-semibold text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-white/5 cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loadingHealth ? 'animate-spin' : ''}`} />
             Check Server Secrets
@@ -187,7 +187,7 @@ export const PaymentGatewaysPanel: React.FC<PaymentGatewaysPanelProps> = ({
             <button
               type="button"
               onClick={handleSeedGateways}
-              className="px-3.5 py-2 rounded-xl bg-[#5B3CC4] text-white text-xs font-semibold hover:bg-[#4b2fb0] cursor-pointer"
+              className="px-3.5 py-2 rounded-xl bg-[#B43E46] text-white text-xs font-semibold hover:bg-[#963138] cursor-pointer"
             >
               Initialize Gateways in DB
             </button>
@@ -215,7 +215,7 @@ export const PaymentGatewaysPanel: React.FC<PaymentGatewaysPanelProps> = ({
                   instructions: '',
                 })
               }
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#5B3CC4] text-white text-xs font-semibold hover:bg-[#4b2fb0] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#B43E46] text-white text-xs font-semibold hover:bg-[#963138] cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               Add Provider
@@ -231,34 +231,34 @@ export const PaymentGatewaysPanel: React.FC<PaymentGatewaysPanelProps> = ({
           return (
             <div
               key={gw.id}
-              className="bg-white dark:bg-[#222033] border border-slate-200 dark:border-white/10 rounded-2xl p-5 flex flex-col justify-between space-y-4"
+              className="bg-white dark:bg-[#2A1C19] border border-stone-200 dark:border-white/10 rounded-2xl p-5 flex flex-col justify-between space-y-4"
             >
               <div className="space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <div className="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase">
+                    <div className="text-xs font-medium text-stone-500 dark:text-stone-400 uppercase">
                       {gw.provider.replace('_', ' ')} · {gw.mode}
                     </div>
-                    <h3 className="text-base font-bold text-[#222033] dark:text-white mt-0.5">
+                    <h3 className="text-base font-bold text-[#2A1C19] dark:text-white mt-0.5">
                       {gw.displayName}
                     </h3>
                   </div>
                   <span
                     className={`text-xs font-bold ${
-                      gw.enabled ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'
+                      gw.enabled ? 'text-emerald-600 dark:text-emerald-400' : 'text-stone-400'
                     }`}
                   >
                     {gw.enabled ? 'Enabled' : 'Disabled'}
                   </span>
                 </div>
 
-                <div className="text-xs text-slate-600 dark:text-slate-300 space-y-1.5">
+                <div className="text-xs text-stone-600 dark:text-stone-300 space-y-1.5">
                   <div>
                     Currencies:{' '}
                     <strong className="font-mono">{gw.supportedCurrencies.join(', ')}</strong>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <KeyRound className="w-3.5 h-3.5 text-[#5B3CC4] dark:text-[#FFB45C]" />
+                    <KeyRound className="w-3.5 h-3.5 text-[#B43E46] dark:text-[#F4A259]" />
                     <span>
                       Backend Secret:{' '}
                       <strong className={secretOk ? 'text-emerald-600' : 'text-amber-600'}>
@@ -267,12 +267,12 @@ export const PaymentGatewaysPanel: React.FC<PaymentGatewaysPanelProps> = ({
                     </span>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <Webhook className="w-3.5 h-3.5 text-slate-400" />
+                    <Webhook className="w-3.5 h-3.5 text-stone-400" />
                     <span className="font-mono text-[11px] truncate">
                       {gw.webhookUrl || `/api/webhooks/${gw.provider}`}
                     </span>
                   </div>
-                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                  <div className="text-[11px] text-stone-500 dark:text-stone-400">
                     Env Keys: <span className="font-mono">{gw.secretEnvKeys.join(', ')}</span>
                   </div>
                   {gw.supportsRefunds && (
@@ -288,7 +288,7 @@ export const PaymentGatewaysPanel: React.FC<PaymentGatewaysPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => setEditing({ ...gw })}
-                  className="w-full py-2 rounded-xl border border-slate-300 dark:border-white/15 text-xs font-semibold text-[#222033] dark:text-white hover:bg-slate-50 dark:hover:bg-white/5 cursor-pointer"
+                  className="w-full py-2 rounded-xl border border-stone-300 dark:border-white/15 text-xs font-semibold text-[#2A1C19] dark:text-white hover:bg-stone-50 dark:hover:bg-white/5 cursor-pointer"
                 >
                   Configure Gateway
                 </button>
@@ -301,15 +301,15 @@ export const PaymentGatewaysPanel: React.FC<PaymentGatewaysPanelProps> = ({
       {/* Gateway Edit Modal */}
       {editing && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-[#222033] border border-slate-200 dark:border-white/10 rounded-2xl max-w-xl w-full p-6 space-y-4 shadow-2xl my-8">
+          <div className="bg-white dark:bg-[#2A1C19] border border-stone-200 dark:border-white/10 rounded-2xl max-w-xl w-full p-6 space-y-4 shadow-2xl my-8">
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-bold text-[#222033] dark:text-white">
+              <h3 className="text-lg font-bold text-[#2A1C19] dark:text-white">
                 Configure {editing.displayName}
               </h3>
               <button
                 type="button"
                 onClick={() => setEditing(null)}
-                className="text-xs font-semibold text-slate-500 cursor-pointer"
+                className="text-xs font-semibold text-stone-500 cursor-pointer"
               >
                 Close
               </button>
@@ -317,18 +317,18 @@ export const PaymentGatewaysPanel: React.FC<PaymentGatewaysPanelProps> = ({
 
             <div className="grid sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
                   Display Name
                 </label>
                 <input
                   type="text"
                   value={editing.displayName}
                   onChange={(e) => setEditing({ ...editing, displayName: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
                   Environment Mode
                 </label>
                 <select
@@ -336,7 +336,7 @@ export const PaymentGatewaysPanel: React.FC<PaymentGatewaysPanelProps> = ({
                   onChange={(e) =>
                     setEditing({ ...editing, mode: e.target.value as 'sandbox' | 'live' })
                   }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
                 >
                   <option value="sandbox">Sandbox / Testing</option>
                   <option value="live">Live Production</option>
@@ -345,7 +345,7 @@ export const PaymentGatewaysPanel: React.FC<PaymentGatewaysPanelProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+              <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
                 Supported Currencies
               </label>
               <div className="flex flex-wrap gap-3">
@@ -362,7 +362,7 @@ export const PaymentGatewaysPanel: React.FC<PaymentGatewaysPanelProps> = ({
                             : editing.supportedCurrencies.filter((c) => c !== curr),
                         })
                       }
-                      className="accent-[#5B3CC4]"
+                      className="accent-[#B43E46]"
                     />
                     {curr}
                   </label>
@@ -372,43 +372,43 @@ export const PaymentGatewaysPanel: React.FC<PaymentGatewaysPanelProps> = ({
 
             <div className="grid sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
                   Merchant ID / Short Code
                 </label>
                 <input
                   type="text"
                   value={editing.merchantId || ''}
                   onChange={(e) => setEditing({ ...editing, merchantId: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
                   Account / Paybill Number
                 </label>
                 <input
                   type="text"
                   value={editing.accountNumber || ''}
                   onChange={(e) => setEditing({ ...editing, accountNumber: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
                 />
               </div>
             </div>
 
             <div className="grid sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
                   Hosted Checkout URL (if applicable)
                 </label>
                 <input
                   type="url"
                   value={editing.hostedLink || ''}
                   onChange={(e) => setEditing({ ...editing, hostedLink: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
                   Public Key / Hosted Button ID
                 </label>
                 <input
@@ -421,13 +421,13 @@ export const PaymentGatewaysPanel: React.FC<PaymentGatewaysPanelProps> = ({
                       publicKey: e.target.value,
                     })
                   }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+              <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
                 Checkout Instructions Shown to Members
               </label>
               <textarea
@@ -435,7 +435,7 @@ export const PaymentGatewaysPanel: React.FC<PaymentGatewaysPanelProps> = ({
                 maxLength={600}
                 value={editing.instructions || ''}
                 onChange={(e) => setEditing({ ...editing, instructions: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-xs"
+                className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-xs"
               />
             </div>
 
@@ -445,7 +445,7 @@ export const PaymentGatewaysPanel: React.FC<PaymentGatewaysPanelProps> = ({
                   type="checkbox"
                   checked={editing.enabled}
                   onChange={(e) => setEditing({ ...editing, enabled: e.target.checked })}
-                  className="accent-[#5B3CC4]"
+                  className="accent-[#B43E46]"
                 />
                 Gateway Enabled
               </label>
@@ -454,7 +454,7 @@ export const PaymentGatewaysPanel: React.FC<PaymentGatewaysPanelProps> = ({
                   type="checkbox"
                   checked={editing.supportsWebhooks}
                   onChange={(e) => setEditing({ ...editing, supportsWebhooks: e.target.checked })}
-                  className="accent-[#5B3CC4]"
+                  className="accent-[#B43E46]"
                 />
                 Supports Webhooks
               </label>
@@ -463,7 +463,7 @@ export const PaymentGatewaysPanel: React.FC<PaymentGatewaysPanelProps> = ({
                   type="checkbox"
                   checked={editing.supportsRefunds}
                   onChange={(e) => setEditing({ ...editing, supportsRefunds: e.target.checked })}
-                  className="accent-[#5B3CC4]"
+                  className="accent-[#B43E46]"
                 />
                 Supports Refunds
               </label>
@@ -473,14 +473,14 @@ export const PaymentGatewaysPanel: React.FC<PaymentGatewaysPanelProps> = ({
               <button
                 type="button"
                 onClick={() => setEditing(null)}
-                className="px-4 py-2 rounded-xl border border-slate-300 dark:border-white/15 text-xs font-semibold cursor-pointer"
+                className="px-4 py-2 rounded-xl border border-stone-300 dark:border-white/15 text-xs font-semibold cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmSave(true)}
-                className="px-5 py-2 rounded-xl bg-[#5B3CC4] hover:bg-[#4b2fb0] text-white text-xs font-semibold cursor-pointer"
+                className="px-5 py-2 rounded-xl bg-[#B43E46] hover:bg-[#963138] text-white text-xs font-semibold cursor-pointer"
               >
                 Save Gateway
               </button>

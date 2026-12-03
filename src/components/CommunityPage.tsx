@@ -138,10 +138,10 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({ currentUserUid, my
   const stories = posts.filter((p) => p.category === 'story');
 
   return (
-    <div className="max-w-4xl mx-auto px-6 py-8 space-y-8">
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
       <div>
-        <h1 className="text-2xl font-bold text-slate-950">Community Stories & Feed</h1>
-        <p className="text-sm text-slate-600">
+        <h1 className="text-2xl font-bold text-[#2A1C19]">Community Stories & Feed</h1>
+        <p className="text-sm text-stone-600">
           Share 24-hour moments, travel notes, cultural meetups, and language exchange tips.
         </p>
       </div>
@@ -151,7 +151,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({ currentUserUid, my
         <div className="flex items-center gap-4 overflow-x-auto pb-2">
           {stories.map((st) => (
             <div key={st.id} className="w-28 shrink-0 text-center space-y-1.5">
-              <div className="w-20 h-20 mx-auto rounded-2xl p-0.5 bg-gradient-to-tr from-rose-500 to-amber-400">
+              <div className="w-20 h-20 mx-auto rounded-2xl p-0.5 bg-gradient-to-tr from-[#B43E46] to-[#F4A259]">
                 <img
                   src={
                     st.mediaUrl ||
@@ -162,7 +162,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({ currentUserUid, my
                   className="w-full h-full object-cover rounded-[14px] border-2 border-white"
                 />
               </div>
-              <div className="text-xs font-semibold text-slate-800 truncate">{st.authorName}</div>
+              <div className="text-xs font-semibold text-[#2A1C19] truncate">{st.authorName}</div>
             </div>
           ))}
         </div>
@@ -171,7 +171,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({ currentUserUid, my
       {/* Composer */}
       <form
         onSubmit={handleCreatePost}
-        className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4"
+        className="bg-white border border-stone-200 rounded-2xl p-5 space-y-4"
       >
         <textarea
           rows={3}
@@ -179,7 +179,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({ currentUserUid, my
           value={caption}
           onChange={(e) => setCaption(e.target.value)}
           placeholder="Share a story, travel destination, or cultural question..."
-          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600"
+          className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#B43E46]"
         />
 
         {mediaUrl && (
@@ -200,7 +200,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({ currentUserUid, my
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-stone-200 text-xs font-semibold text-stone-700 hover:bg-stone-50 cursor-pointer"
             >
               <ImagePlus className="w-4 h-4" />
               Photo / Video
@@ -208,7 +208,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({ currentUserUid, my
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value as CommunityPost['category'])}
-              className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-white"
+              className="px-3 py-2 rounded-xl border border-stone-200 text-xs font-semibold text-stone-700 bg-white"
             >
               <option value="culture">Culture</option>
               <option value="story">24h Story</option>
@@ -220,7 +220,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({ currentUserUid, my
           <button
             type="submit"
             disabled={posting || !caption.trim()}
-            className="px-5 py-2 rounded-xl bg-indigo-900 text-white text-xs font-bold hover:bg-indigo-800 disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer"
+            className="px-5 py-2 rounded-xl bg-[#B43E46] text-white text-xs font-bold hover:bg-[#963138] disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Send className="w-3.5 h-3.5" />
             Publish
@@ -231,14 +231,14 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({ currentUserUid, my
       {/* Feed */}
       <div className="space-y-5">
         {posts.length === 0 ? (
-          <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center text-sm text-slate-500">
+          <div className="bg-white border border-stone-200 rounded-2xl p-10 text-center text-sm text-stone-500">
             No community posts yet. Publish the first story above!
           </div>
         ) : (
           posts.map((post) => (
             <article
               key={post.id}
-              className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4"
+              className="bg-white border border-stone-200 rounded-2xl p-5 space-y-4"
             >
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
@@ -248,18 +248,18 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({ currentUserUid, my
                       '/assets/aistudio/Cottage_Dating_App_icon-removebg-preview_b4e69f69.png'
                     }
                     alt={post.authorName}
-                    className="w-10 h-10 rounded-xl object-cover border border-slate-200"
+                    className="w-10 h-10 rounded-xl object-cover border border-stone-200"
                   />
                   <div>
-                    <div className="text-sm font-bold text-slate-900">{post.authorName}</div>
-                    <div className="text-xs text-slate-500">
+                    <div className="text-sm font-bold text-[#2A1C19]">{post.authorName}</div>
+                    <div className="text-xs text-stone-500">
                       {post.authorCountry || 'Global'} · {post.category}
                     </div>
                   </div>
                 </div>
               </div>
 
-              <p className="text-sm text-slate-800 leading-relaxed whitespace-pre-wrap">
+              <p className="text-sm text-[#2A1C19] leading-relaxed whitespace-pre-wrap">
                 {post.caption}
               </p>
 
@@ -267,18 +267,18 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({ currentUserUid, my
                 <img
                   src={post.mediaUrl}
                   alt={post.authorName}
-                  className="w-full max-h-96 object-cover rounded-xl border border-slate-100"
+                  className="w-full max-h-96 object-cover rounded-xl border border-stone-100"
                 />
               )}
               {post.mediaUrl && post.mediaType === 'video' && (
                 <video src={post.mediaUrl} controls className="w-full max-h-96 rounded-xl" />
               )}
 
-              <div className="flex items-center gap-6 pt-2 border-t border-slate-100 text-xs font-semibold text-slate-600">
+              <div className="flex items-center gap-6 pt-2 border-t border-stone-100 text-xs font-semibold text-stone-600">
                 <button
                   type="button"
                   onClick={() => handleLike(post.id)}
-                  className="inline-flex items-center gap-1.5 hover:text-rose-600 cursor-pointer tabular-nums"
+                  className="inline-flex items-center gap-1.5 hover:text-[#B43E46] cursor-pointer tabular-nums"
                 >
                   <Heart className="w-4 h-4" />
                   {post.likesCount} Likes
@@ -288,7 +288,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({ currentUserUid, my
                   onClick={() =>
                     setOpenCommentsId((cur) => (cur === post.id ? null : post.id))
                   }
-                  className="inline-flex items-center gap-1.5 hover:text-indigo-800 cursor-pointer tabular-nums"
+                  className="inline-flex items-center gap-1.5 hover:text-[#C84B31] cursor-pointer tabular-nums"
                 >
                   <MessageCircle className="w-4 h-4" />
                   {post.commentsCount} Comments
@@ -296,12 +296,12 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({ currentUserUid, my
               </div>
 
               {openCommentsId === post.id && (
-                <div className="pt-3 border-t border-slate-100 space-y-3">
+                <div className="pt-3 border-t border-stone-100 space-y-3">
                   <div className="space-y-2 max-h-48 overflow-y-auto">
                     {comments.map((c) => (
-                      <div key={c.id} className="bg-slate-50 rounded-xl px-3 py-2 text-xs">
-                        <span className="font-bold text-slate-900">{c.authorName}: </span>
-                        <span className="text-slate-700">{c.text}</span>
+                      <div key={c.id} className="bg-[#FBF8F5] rounded-xl px-3 py-2 text-xs">
+                        <span className="font-bold text-[#2A1C19]">{c.authorName}: </span>
+                        <span className="text-stone-700">{c.text}</span>
                       </div>
                     ))}
                   </div>
@@ -311,11 +311,11 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({ currentUserUid, my
                       value={commentText}
                       onChange={(e) => setCommentText(e.target.value)}
                       placeholder="Write a comment..."
-                      className="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs"
+                      className="flex-1 px-3 py-2 rounded-xl border border-stone-200 text-xs"
                     />
                     <button
                       type="submit"
-                      className="px-4 py-2 rounded-xl bg-indigo-900 text-white text-xs font-semibold cursor-pointer"
+                      className="px-4 py-2 rounded-xl bg-[#B43E46] text-white text-xs font-semibold hover:bg-[#963138] cursor-pointer"
                     >
                       Reply
                     </button>

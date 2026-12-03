@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#5B3CC4" />
+    <title>Offline — COTTAGE</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+        background: #F8F7FC;
+        color: #222033;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+      }
+      .card {
+        max-width: 440px;
+        width: 100%;
+        background: #ffffff;
+        border: 1px solid rgba(91, 60, 196, 0.12);
+        border-radius: 24px;
+        padding: 36px 28px;
+        text-align: center;
+        box-shadow: 0 20px 50px rgba(34, 32, 51, 0.08);
+      }
+      img {
+        width: 64px;
+        height: 64px;
+        border-radius: 16px;
+        margin-bottom: 16px;
+      }
+      h1 {
+        margin: 0 0 10px;
+        font-size: 24px;
+        font-weight: 800;
+        color: #222033;
+      }
+      p {
+        margin: 0 0 24px;
+        color: #5b5870;
+        line-height: 1.6;
+        font-size: 15px;
+      }
+      button {
+        background: #5B3CC4;
+        color: #ffffff;
+        border: none;
+        border-radius: 14px;
+        padding: 13px 24px;
+        font-weight: 700;
+        font-size: 15px;
+        cursor: pointer;
+      }
+      button:hover {
+        background: #4b2fb0;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <img src="/pwa-192x192.png" alt="COTTAGE icon" />
+      <h1>You are currently offline</h1>
+      <p>
+        COTTAGE needs an active internet connection for live chat translation, matches, and video calls.
+        Reconnect and retry when you are back online.
+      </p>
+      <button type="button" onclick="window.location.reload()">Try Again</button>
+    </main>
+  </body>
+</html>

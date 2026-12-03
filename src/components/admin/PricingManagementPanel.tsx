@@ -154,7 +154,7 @@ export const PricingManagementPanel: React.FC<PricingManagementPanelProps> = ({
     <div className="space-y-6">
       {/* Sub-navigation */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-white/10">
+        <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-stone-200/70 dark:bg-white/10">
           {[
             { id: 'plans', label: `Subscription Plans (${plans.length})`, icon: Sparkles },
             { id: 'coupons', label: `Coupons & Promos (${coupons.length})`, icon: Tag },
@@ -168,8 +168,8 @@ export const PricingManagementPanel: React.FC<PricingManagementPanelProps> = ({
                 onClick={() => setSubView(item.id as typeof subView)}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                   subView === item.id
-                    ? 'bg-white dark:bg-[#222033] text-[#222033] dark:text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-[#222033] dark:hover:text-white'
+                    ? 'bg-white dark:bg-[#2A1C19] text-[#2A1C19] dark:text-white shadow-sm'
+                    : 'text-stone-600 dark:text-stone-300 hover:text-[#2A1C19] dark:hover:text-white'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -198,14 +198,14 @@ export const PricingManagementPanel: React.FC<PricingManagementPanelProps> = ({
           {canManageCoupons && (
             <form
               onSubmit={handleCreateCoupon}
-              className="lg:col-span-5 bg-white dark:bg-[#222033] border border-slate-200 dark:border-white/10 rounded-2xl p-5 space-y-4 h-fit"
+              className="lg:col-span-5 bg-white dark:bg-[#2A1C19] border border-stone-200 dark:border-white/10 rounded-2xl p-5 space-y-4 h-fit"
             >
-              <h3 className="text-base font-bold text-[#222033] dark:text-white">
+              <h3 className="text-base font-bold text-[#2A1C19] dark:text-white">
                 Create Coupon / Promo Code
               </h3>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
                     Coupon Code
                   </label>
                   <input
@@ -215,17 +215,17 @@ export const PricingManagementPanel: React.FC<PricingManagementPanelProps> = ({
                     value={couponCode}
                     onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
                     placeholder="COTTAGE20"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm font-mono uppercase"
+                    className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm font-mono uppercase"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
                     Discount Type
                   </label>
                   <select
                     value={couponType}
                     onChange={(e) => setCouponType(e.target.value as 'percent' | 'fixed')}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                    className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
                   >
                     <option value="percent">Percentage (%)</option>
                     <option value="fixed">Fixed Amount</option>
@@ -235,7 +235,7 @@ export const PricingManagementPanel: React.FC<PricingManagementPanelProps> = ({
 
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
                     Value
                   </label>
                   <input
@@ -245,17 +245,17 @@ export const PricingManagementPanel: React.FC<PricingManagementPanelProps> = ({
                     required
                     value={couponValue}
                     onChange={(e) => setCouponValue(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm tabular-nums"
+                    className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm tabular-nums"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
                     Currency
                   </label>
                   <select
                     value={couponCurrency}
                     onChange={(e) => setCouponCurrency(e.target.value as CurrencyCode)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                    className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
                   >
                     {CURRENCIES.map((c) => (
                       <option key={c} value={c}>
@@ -265,7 +265,7 @@ export const PricingManagementPanel: React.FC<PricingManagementPanelProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
                     Max Uses
                   </label>
                   <input
@@ -273,25 +273,25 @@ export const PricingManagementPanel: React.FC<PricingManagementPanelProps> = ({
                     min={0}
                     value={couponMaxUses}
                     onChange={(e) => setCouponMaxUses(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm tabular-nums"
+                    className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm tabular-nums"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
                   Expiration Date (optional)
                 </label>
                 <input
                   type="date"
                   value={couponValidUntil}
                   onChange={(e) => setCouponValidUntil(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
                   Applicable Plans (leave unchecked for all)
                 </label>
                 <div className="flex flex-wrap gap-2">
@@ -307,7 +307,7 @@ export const PricingManagementPanel: React.FC<PricingManagementPanelProps> = ({
                               e.target.checked ? [...prev, p.id] : prev.filter((x) => x !== p.id)
                             )
                           }
-                          className="accent-[#5B3CC4]"
+                          className="accent-[#B43E46]"
                         />
                         {p.name}
                       </label>
@@ -317,7 +317,7 @@ export const PricingManagementPanel: React.FC<PricingManagementPanelProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-stone-600 dark:text-stone-300 mb-1">
                   Description
                 </label>
                 <input
@@ -326,13 +326,13 @@ export const PricingManagementPanel: React.FC<PricingManagementPanelProps> = ({
                   value={couponDesc}
                   onChange={(e) => setCouponDesc(e.target.value)}
                   placeholder="Holiday welcome promotion"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
                 />
               </div>
 
               <button
                 type="submit"
-                className="w-full py-2.5 rounded-xl bg-[#5B3CC4] hover:bg-[#4b2fb0] text-white text-xs font-semibold cursor-pointer"
+                className="w-full py-2.5 rounded-xl bg-[#B43E46] hover:bg-[#963138] text-white text-xs font-semibold cursor-pointer"
               >
                 Create Coupon Code
               </button>
@@ -342,16 +342,16 @@ export const PricingManagementPanel: React.FC<PricingManagementPanelProps> = ({
           <div
             className={`${
               canManageCoupons ? 'lg:col-span-7' : 'lg:col-span-12'
-            } bg-white dark:bg-[#222033] border border-slate-200 dark:border-white/10 rounded-2xl overflow-hidden`}
+            } bg-white dark:bg-[#2A1C19] border border-stone-200 dark:border-white/10 rounded-2xl overflow-hidden`}
           >
-            <div className="p-4 border-b border-slate-200 dark:border-white/10">
-              <h3 className="font-bold text-sm text-[#222033] dark:text-white">
+            <div className="p-4 border-b border-stone-200 dark:border-white/10">
+              <h3 className="font-bold text-sm text-[#2A1C19] dark:text-white">
                 Active & Scheduled Promotional Coupons
               </h3>
             </div>
-            <div className="divide-y divide-slate-100 dark:divide-white/10">
+            <div className="divide-y divide-stone-100 dark:divide-white/10">
               {coupons.length === 0 ? (
-                <div className="p-8 text-center text-sm text-slate-500">
+                <div className="p-8 text-center text-sm text-stone-500">
                   No coupon codes created yet.
                 </div>
               ) : (
@@ -359,17 +359,17 @@ export const PricingManagementPanel: React.FC<PricingManagementPanelProps> = ({
                   <div key={c.id} className="p-4 flex flex-wrap items-center justify-between gap-3">
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <span className="font-mono font-bold text-sm text-[#5B3CC4] dark:text-[#FFB45C]">
+                        <span className="font-mono font-bold text-sm text-[#B43E46] dark:text-[#F4A259]">
                           {c.code}
                         </span>
-                        <span className="text-xs text-slate-500 dark:text-slate-400">
+                        <span className="text-xs text-stone-500 dark:text-stone-400">
                           {c.discountType === 'percent'
                             ? `${c.discountValue}% off`
                             : `${formatMoney(c.discountValue, c.currency)} off`}{' '}
                           · {c.isActive ? 'Active' : 'Paused'}
                         </span>
                       </div>
-                      <div className="text-xs text-slate-600 dark:text-slate-300 tabular-nums">
+                      <div className="text-xs text-stone-600 dark:text-stone-300 tabular-nums">
                         Uses: {c.usedCount}/{c.maxUses || '∞'}
                         {c.validUntil ? ` · Expires ${c.validUntil}` : ''}
                         {c.description ? ` · ${c.description}` : ''}
@@ -380,7 +380,7 @@ export const PricingManagementPanel: React.FC<PricingManagementPanelProps> = ({
                         <button
                           type="button"
                           onClick={() => handleToggleCoupon(c)}
-                          className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/15 text-xs font-semibold cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg border border-stone-200 dark:border-white/15 text-xs font-semibold cursor-pointer"
                         >
                           {c.isActive ? 'Pause' : 'Activate'}
                         </button>
@@ -388,7 +388,7 @@ export const PricingManagementPanel: React.FC<PricingManagementPanelProps> = ({
                           type="button"
                           onClick={() => handleDeleteCoupon(c)}
                           aria-label={`Delete coupon ${c.code}`}
-                          className="p-1.5 text-slate-400 hover:text-[#F36B8F] cursor-pointer"
+                          className="p-1.5 text-stone-400 hover:text-[#E86F52] cursor-pointer"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -404,15 +404,15 @@ export const PricingManagementPanel: React.FC<PricingManagementPanelProps> = ({
 
       {/* Price Change History View */}
       {subView === 'history' && (
-        <div className="bg-white dark:bg-[#222033] border border-slate-200 dark:border-white/10 rounded-2xl overflow-hidden">
-          <div className="p-4 border-b border-slate-200 dark:border-white/10">
-            <h3 className="font-bold text-sm text-[#222033] dark:text-white">
+        <div className="bg-white dark:bg-[#2A1C19] border border-stone-200 dark:border-white/10 rounded-2xl overflow-hidden">
+          <div className="p-4 border-b border-stone-200 dark:border-white/10">
+            <h3 className="font-bold text-sm text-[#2A1C19] dark:text-white">
               Price & Promotion Change History
             </h3>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#F8F7FC] dark:bg-white/5 border-b border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300">
+              <thead className="bg-[#FBF8F5] dark:bg-white/5 border-b border-stone-200 dark:border-white/10 text-stone-600 dark:text-stone-300">
                 <tr>
                   <th className="px-4 py-3 font-semibold">Date</th>
                   <th className="px-4 py-3 font-semibold">Administrator</th>
@@ -421,27 +421,27 @@ export const PricingManagementPanel: React.FC<PricingManagementPanelProps> = ({
                   <th className="px-4 py-3 font-semibold">Old → New</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-white/10">
+              <tbody className="divide-y divide-stone-100 dark:divide-white/10">
                 {priceLogs.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
+                    <td colSpan={5} className="px-4 py-8 text-center text-stone-500">
                       No pricing edits recorded yet.
                     </td>
                   </tr>
                 ) : (
                   priceLogs.map((log) => (
-                    <tr key={log.id} className="hover:bg-slate-50/70 dark:hover:bg-white/5">
-                      <td className="px-4 py-3 tabular-nums text-slate-500 whitespace-nowrap">
+                    <tr key={log.id} className="hover:bg-stone-50/70 dark:hover:bg-white/5">
+                      <td className="px-4 py-3 tabular-nums text-stone-500 whitespace-nowrap">
                         {toDateObj(log.createdAt)?.toLocaleString() || 'Pending'}
                       </td>
-                      <td className="px-4 py-3 font-medium text-[#222033] dark:text-white">
+                      <td className="px-4 py-3 font-medium text-[#2A1C19] dark:text-white">
                         {log.actorEmail}
                       </td>
-                      <td className="px-4 py-3 font-mono text-[#5B3CC4] dark:text-[#FFB45C]">
+                      <td className="px-4 py-3 font-mono text-[#B43E46] dark:text-[#F4A259]">
                         {log.action}
                       </td>
-                      <td className="px-4 py-3 text-slate-700 dark:text-slate-200">{log.summary}</td>
-                      <td className="px-4 py-3 font-mono text-[11px] text-slate-500 max-w-xs truncate">
+                      <td className="px-4 py-3 text-stone-700 dark:text-stone-200">{log.summary}</td>
+                      <td className="px-4 py-3 font-mono text-[11px] text-stone-500 max-w-xs truncate">
                         {log.oldValue ? `${log.oldValue} → ` : ''}
                         {log.newValue || ''}
                       </td>

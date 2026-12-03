@@ -389,7 +389,7 @@ service cloud.firestore {
         && data.actorEmail is string && data.actorEmail.size() >= 3 && data.actorEmail.size() <= 200
         && data.actorRole is string && data.actorRole.size() >= 1 && data.actorRole.size() <= 80
         && data.action is string && data.action.size() >= 2 && data.action.size() <= 120
-        && data.targetType in ['pricingPlan', 'coupon', 'platformSettings', 'paymentGateway', 'subscription', 'payment', 'refund', 'adminRole', 'adminUser', 'user', 'report', 'supportTicket']
+        && data.targetType in ['pricingPlan', 'coupon', 'platformSettings', 'paymentGateway', 'subscription', 'payment', 'refund', 'adminRole', 'adminUser', 'user', 'report', 'supportTicket', 'adPlacement', 'adCampaign', 'adNetwork', 'emailTemplate', 'emailCampaign', 'seoConfig', 'seoRedirect', 'appRelease']
         && data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128
         && data.summary is string && data.summary.size() >= 2 && data.summary.size() <= 400
         && (!('oldValue' in data) || (data.oldValue is string && data.oldValue.size() <= 2000))
@@ -585,6 +585,255 @@ service cloud.firestore {
         && isValidId(data.targetUid)
         && data.ownerId != data.targetUid
         && data.createdAt is timestamp;
+    }
+
+    function isValidAdPlacement(data) {
+      return data.keys().hasAll(['id', 'slotKey', 'name', 'deviceTarget', 'allowedMediaTypes', 'maxAdsRotating', 'rotationMode', 'imageFit', 'enabled', 'dailyPriceUsd', 'weeklyPriceUsd', 'monthlyPriceUsd', 'cpmPriceUsd', 'sortOrder', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'slotKey', 'name', 'description', 'deviceTarget', 'recommendedDimensions', 'allowedMediaTypes', 'maxAdsRotating', 'rotationMode', 'imageFit', 'enabled', 'dailyPriceUsd', 'weeklyPriceUsd', 'monthlyPriceUsd', 'cpmPriceUsd', 'popupDelaySeconds', 'popupFrequencyHours', 'sortOrder', 'updatedBy', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.slotKey)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && (!('description' in data) || (data.description is string && data.description.size() <= 400))
+        && data.deviceTarget in ['all', 'desktop', 'mobile']
+        && (!('recommendedDimensions' in data) || (data.recommendedDimensions is string && data.recommendedDimensions.size() <= 80))
+        && data.allowedMediaTypes is list && data.allowedMediaTypes.size() >= 1 && data.allowedMediaTypes.size() <= 3 && data.allowedMediaTypes[0] is string
+        && data.maxAdsRotating is int && data.maxAdsRotating >= 1 && data.maxAdsRotating <= 20
+        && data.rotationMode in ['equal', 'weighted']
+        && data.imageFit in ['cover', 'contain']
+        && data.enabled is bool
+        && (data.dailyPriceUsd is int || data.dailyPriceUsd is float) && data.dailyPriceUsd >= 0 && data.dailyPriceUsd <= 100000
+        && (data.weeklyPriceUsd is int || data.weeklyPriceUsd is float) && data.weeklyPriceUsd >= 0 && data.weeklyPriceUsd <= 500000
+        && (data.monthlyPriceUsd is int || data.monthlyPriceUsd is float) && data.monthlyPriceUsd >= 0 && data.monthlyPriceUsd <= 2000000
+        && (data.cpmPriceUsd is int || data.cpmPriceUsd is float) && data.cpmPriceUsd >= 0 && data.cpmPriceUsd <= 10000
+        && (!('popupDelaySeconds' in data) || (data.popupDelaySeconds is int && data.popupDelaySeconds >= 0 && data.popupDelaySeconds <= 300))
+        && (!('popupFrequencyHours' in data) || (data.popupFrequencyHours is int && data.popupFrequencyHours >= 0 && data.popupFrequencyHours <= 720))
+        && data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 100
+        && (!('updatedBy' in data) || (data.updatedBy is string && data.updatedBy.size() <= 200))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdvertiserProfile(data) {
+      return data.keys().hasAll(['uid', 'companyName', 'contactName', 'contactEmail', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'companyName', 'contactName', 'contactEmail', 'contactPhone', 'websiteUrl', 'billingCountry', 'taxId', 'isSuspended', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 120
+        && data.contactName is string && data.contactName.size() >= 1 && data.contactName.size() <= 100
+        && data.contactEmail is string && data.contactEmail.size() >= 3 && data.contactEmail.size() <= 200
+        && (!('contactPhone' in data) || (data.contactPhone is string && data.contactPhone.size() <= 60))
+        && (!('websiteUrl' in data) || (data.websiteUrl is string && data.websiteUrl.size() <= 500))
+        && (!('billingCountry' in data) || (data.billingCountry is string && data.billingCountry.size() <= 80))
+        && (!('taxId' in data) || (data.taxId is string && data.taxId.size() <= 80))
+        && (!('isSuspended' in data) || data.isSuspended is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdCampaign(data) {
+      return data.keys().hasAll(['id', 'advertiserUid', 'advertiserEmail', 'companyName', 'placementId', 'slotKey', 'placementName', 'title', 'targetUrl', 'openInNewTab', 'mediaUrl', 'mediaType', 'deviceVisibility', 'pricingModel', 'durationCount', 'weight', 'currency', 'baseAmount', 'discountAmount', 'taxAmount', 'totalAmount', 'paymentStatus', 'status', 'startDate', 'endDate', 'impressions', 'clicks', 'invoiceNumber', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'advertiserUid', 'advertiserEmail', 'companyName', 'placementId', 'slotKey', 'placementName', 'title', 'headline', 'ctaLabel', 'targetUrl', 'openInNewTab', 'mediaUrl', 'mediaType', 'deviceVisibility', 'pricingModel', 'durationCount', 'targetImpressions', 'weight', 'currency', 'baseAmount', 'discountAmount', 'taxAmount', 'totalAmount', 'couponCode', 'paymentGateway', 'paymentReference', 'paymentStatus', 'status', 'rejectionReason', 'startDate', 'endDate', 'impressions', 'clicks', 'invoiceNumber', 'approvedBy', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.advertiserUid)
+        && data.advertiserEmail is string && data.advertiserEmail.size() >= 3 && data.advertiserEmail.size() <= 200
+        && data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 120
+        && isValidId(data.placementId)
+        && isValidId(data.slotKey)
+        && data.placementName is string && data.placementName.size() >= 1 && data.placementName.size() <= 100
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && (!('headline' in data) || (data.headline is string && data.headline.size() <= 200))
+        && (!('ctaLabel' in data) || (data.ctaLabel is string && data.ctaLabel.size() <= 40))
+        && data.targetUrl is string && data.targetUrl.size() >= 4 && data.targetUrl.size() <= 1000
+        && data.openInNewTab is bool
+        && data.mediaUrl is string && data.mediaUrl.size() >= 1 && data.mediaUrl.size() <= 1000
+        && data.mediaType in ['image', 'gif', 'video']
+        && data.deviceVisibility is list && data.deviceVisibility.size() >= 1 && data.deviceVisibility.size() <= 3 && data.deviceVisibility[0] is string
+        && data.pricingModel in ['daily', 'weekly', 'monthly', 'cpm']
+        && data.durationCount is int && data.durationCount >= 1 && data.durationCount <= 1000
+        && (!('targetImpressions' in data) || (data.targetImpressions is int && data.targetImpressions >= 0 && data.targetImpressions <= 100000000))
+        && data.weight is int && data.weight >= 1 && data.weight <= 100
+        && data.currency in ['USD', 'ETB', 'EUR', 'GBP', 'KES', 'AED']
+        && (data.baseAmount is int || data.baseAmount is float) && data.baseAmount >= 0
+        && (data.discountAmount is int || data.discountAmount is float) && data.discountAmount >= 0
+        && (data.taxAmount is int || data.taxAmount is float) && data.taxAmount >= 0
+        && (data.totalAmount is int || data.totalAmount is float) && data.totalAmount >= 0
+        && (!('couponCode' in data) || (data.couponCode is string && data.couponCode.size() <= 32))
+        && (!('paymentGateway' in data) || (data.paymentGateway is string && data.paymentGateway.size() <= 40))
+        && (!('paymentReference' in data) || (data.paymentReference is string && data.paymentReference.size() <= 160))
+        && data.paymentStatus in ['unpaid', 'pending', 'paid', 'refunded']
+        && data.status in ['draft', 'pending_payment', 'paid', 'pending_approval', 'approved', 'scheduled', 'active', 'paused', 'rejected', 'completed', 'expired', 'cancelled', 'refunded']
+        && (!('rejectionReason' in data) || (data.rejectionReason is string && data.rejectionReason.size() <= 400))
+        && data.startDate is string && data.startDate.size() >= 8 && data.startDate.size() <= 32
+        && data.endDate is string && data.endDate.size() >= 8 && data.endDate.size() <= 32
+        && data.impressions is int && data.impressions >= 0
+        && data.clicks is int && data.clicks >= 0
+        && data.invoiceNumber is string && data.invoiceNumber.size() >= 3 && data.invoiceNumber.size() <= 64
+        && (!('approvedBy' in data) || (data.approvedBy is string && data.approvedBy.size() <= 200))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdNetworkSettings(data) {
+      return data.keys().hasAll(['id', 'adsenseEnabled', 'adsenseApprovalStatus', 'admobEnabled', 'adRevenueTaxPercent', 'autoApprovePaidAds', 'bannedKeywords', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'adsenseEnabled', 'adsenseClientId', 'adsenseApprovalStatus', 'admobEnabled', 'admobAppId', 'admobBannerUnitId', 'admobInterstitialUnitId', 'adRevenueTaxPercent', 'autoApprovePaidAds', 'bannedKeywords', 'updatedBy', 'updatedAt'])
+        && isValidId(data.id)
+        && data.adsenseEnabled is bool
+        && (!('adsenseClientId' in data) || (data.adsenseClientId is string && data.adsenseClientId.size() <= 128))
+        && data.adsenseApprovalStatus in ['not_configured', 'pending_review', 'approved']
+        && data.admobEnabled is bool
+        && (!('admobAppId' in data) || (data.admobAppId is string && data.admobAppId.size() <= 128))
+        && (!('admobBannerUnitId' in data) || (data.admobBannerUnitId is string && data.admobBannerUnitId.size() <= 128))
+        && (!('admobInterstitialUnitId' in data) || (data.admobInterstitialUnitId is string && data.admobInterstitialUnitId.size() <= 128))
+        && (data.adRevenueTaxPercent is int || data.adRevenueTaxPercent is float) && data.adRevenueTaxPercent >= 0 && data.adRevenueTaxPercent <= 100
+        && data.autoApprovePaidAds is bool
+        && data.bannedKeywords is list && data.bannedKeywords.size() <= 100 && (data.bannedKeywords.size() == 0 || data.bannedKeywords[0] is string)
+        && (!('updatedBy' in data) || (data.updatedBy is string && data.updatedBy.size() <= 200))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSeoConfig(data) {
+      return data.keys().hasAll(['id', 'routePath', 'pageTitle', 'metaDescription', 'keywords', 'canonicalUrl', 'ogTitle', 'ogDescription', 'ogImage', 'twitterCard', 'robotsDirective', 'schemaType', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'routePath', 'pageTitle', 'metaDescription', 'keywords', 'canonicalUrl', 'ogTitle', 'ogDescription', 'ogImage', 'twitterCard', 'robotsDirective', 'schemaType', 'faqJson', 'updatedBy', 'updatedAt'])
+        && isValidId(data.id)
+        && data.routePath is string && data.routePath.size() >= 1 && data.routePath.size() <= 160
+        && data.pageTitle is string && data.pageTitle.size() >= 1 && data.pageTitle.size() <= 160
+        && data.metaDescription is string && data.metaDescription.size() <= 400
+        && data.keywords is list && data.keywords.size() <= 30 && (data.keywords.size() == 0 || data.keywords[0] is string)
+        && data.canonicalUrl is string && data.canonicalUrl.size() <= 500
+        && data.ogTitle is string && data.ogTitle.size() <= 160
+        && data.ogDescription is string && data.ogDescription.size() <= 400
+        && data.ogImage is string && data.ogImage.size() <= 1000
+        && data.twitterCard in ['summary', 'summary_large_image']
+        && data.robotsDirective in ['index, follow', 'noindex, nofollow', 'noindex, follow']
+        && data.schemaType is string && data.schemaType.size() >= 1 && data.schemaType.size() <= 64
+        && (!('faqJson' in data) || (data.faqJson is list && data.faqJson.size() <= 20))
+        && (!('updatedBy' in data) || (data.updatedBy is string && data.updatedBy.size() <= 200))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSeoRedirect(data) {
+      return data.keys().hasAll(['id', 'fromPath', 'toPath', 'statusCode', 'isActive', 'hitsCount', 'createdAt'])
+        && data.keys().hasOnly(['id', 'fromPath', 'toPath', 'statusCode', 'isActive', 'hitsCount', 'createdBy', 'createdAt'])
+        && isValidId(data.id)
+        && data.fromPath is string && data.fromPath.size() >= 1 && data.fromPath.size() <= 200
+        && data.toPath is string && data.toPath.size() >= 1 && data.toPath.size() <= 500
+        && data.statusCode in [301, 302]
+        && data.isActive is bool
+        && data.hitsCount is int && data.hitsCount >= 0
+        && (!('createdBy' in data) || (data.createdBy is string && data.createdBy.size() <= 200))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAsoMetadata(data) {
+      return data.keys().hasAll(['id', 'appName', 'androidShortDesc', 'androidFullDesc', 'iosSubtitle', 'iosPromotionalText', 'iosKeywords', 'searchConsoleConnected', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'appName', 'androidShortDesc', 'androidFullDesc', 'iosSubtitle', 'iosPromotionalText', 'iosKeywords', 'playStoreUrl', 'appStoreUrl', 'testFlightUrl', 'privacyPolicyUrl', 'supportUrl', 'searchConsoleConnected', 'searchConsoleProperty', 'ga4MeasurementId', 'updatedBy', 'updatedAt'])
+        && isValidId(data.id)
+        && data.appName is string && data.appName.size() >= 1 && data.appName.size() <= 100
+        && data.androidShortDesc is string && data.androidShortDesc.size() <= 200
+        && data.androidFullDesc is string && data.androidFullDesc.size() <= 4500
+        && data.iosSubtitle is string && data.iosSubtitle.size() <= 80
+        && data.iosPromotionalText is string && data.iosPromotionalText.size() <= 240
+        && data.iosKeywords is string && data.iosKeywords.size() <= 200
+        && (!('playStoreUrl' in data) || (data.playStoreUrl is string && data.playStoreUrl.size() <= 500))
+        && (!('appStoreUrl' in data) || (data.appStoreUrl is string && data.appStoreUrl.size() <= 500))
+        && (!('testFlightUrl' in data) || (data.testFlightUrl is string && data.testFlightUrl.size() <= 500))
+        && (!('privacyPolicyUrl' in data) || (data.privacyPolicyUrl is string && data.privacyPolicyUrl.size() <= 500))
+        && (!('supportUrl' in data) || (data.supportUrl is string && data.supportUrl.size() <= 500))
+        && data.searchConsoleConnected is bool
+        && (!('searchConsoleProperty' in data) || (data.searchConsoleProperty is string && data.searchConsoleProperty.size() <= 200))
+        && (!('ga4MeasurementId' in data) || (data.ga4MeasurementId is string && data.ga4MeasurementId.size() <= 64))
+        && (!('updatedBy' in data) || (data.updatedBy is string && data.updatedBy.size() <= 200))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEmailTemplate(data) {
+      return data.keys().hasAll(['id', 'key', 'name', 'category', 'subject', 'htmlBody', 'textBody', 'placeholders', 'isActive', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'key', 'name', 'category', 'subject', 'htmlBody', 'textBody', 'placeholders', 'isActive', 'updatedBy', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.key)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.category in ['transactional', 'billing', 'advertising', 'marketing', 'system']
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 200
+        && data.htmlBody is string && data.htmlBody.size() <= 12000
+        && data.textBody is string && data.textBody.size() <= 6000
+        && data.placeholders is list && data.placeholders.size() <= 20 && (data.placeholders.size() == 0 || data.placeholders[0] is string)
+        && data.isActive is bool
+        && (!('updatedBy' in data) || (data.updatedBy is string && data.updatedBy.size() <= 200))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEmailSubscriber(data) {
+      return data.keys().hasAll(['id', 'email', 'status', 'source', 'marketingConsent', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'uid', 'email', 'displayName', 'language', 'status', 'source', 'marketingConsent', 'consentTimestamp', 'unsubscribeToken', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && (!('uid' in data) || (data.uid is string && data.uid.size() <= 128))
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 100))
+        && (!('language' in data) || (data.language is string && data.language.size() <= 16))
+        && data.status in ['subscribed', 'unsubscribed', 'bounced']
+        && data.source in ['signup', 'footer', 'admin', 'advertiser']
+        && data.marketingConsent is bool
+        && (!('consentTimestamp' in data) || (data.consentTimestamp is string && data.consentTimestamp.size() <= 64))
+        && (!('unsubscribeToken' in data) || (data.unsubscribeToken is string && data.unsubscribeToken.size() <= 128))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEmailCampaign(data) {
+      return data.keys().hasAll(['id', 'name', 'subject', 'htmlBody', 'textBody', 'audienceSegment', 'status', 'totalRecipients', 'sentCount', 'failedCount', 'createdBy', 'createdAt'])
+        && data.keys().hasOnly(['id', 'name', 'subject', 'htmlBody', 'textBody', 'audienceSegment', 'status', 'scheduledFor', 'totalRecipients', 'sentCount', 'failedCount', 'createdBy', 'sentAt', 'createdAt'])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 140
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 200
+        && data.htmlBody is string && data.htmlBody.size() <= 15000
+        && data.textBody is string && data.textBody.size() <= 6000
+        && data.audienceSegment in ['all_subscribers', 'verified_members', 'premium_members', 'advertisers']
+        && data.status in ['draft', 'scheduled', 'sending', 'sent', 'failed']
+        && (!('scheduledFor' in data) || (data.scheduledFor is string && data.scheduledFor.size() <= 64))
+        && data.totalRecipients is int && data.totalRecipients >= 0
+        && data.sentCount is int && data.sentCount >= 0
+        && data.failedCount is int && data.failedCount >= 0
+        && data.createdBy is string && data.createdBy.size() <= 200
+        && (!('sentAt' in data) || data.sentAt is timestamp)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidEmailLog(data) {
+      return data.keys().hasAll(['id', 'recipientEmail', 'subject', 'provider', 'status', 'createdAt'])
+        && data.keys().hasOnly(['id', 'recipientEmail', 'templateKey', 'campaignId', 'subject', 'provider', 'status', 'messageId', 'errorMessage', 'createdAt'])
+        && isValidId(data.id)
+        && data.recipientEmail is string && data.recipientEmail.size() >= 3 && data.recipientEmail.size() <= 200
+        && (!('templateKey' in data) || (data.templateKey is string && data.templateKey.size() <= 64))
+        && (!('campaignId' in data) || (data.campaignId is string && data.campaignId.size() <= 128))
+        && data.subject is string && data.subject.size() <= 200
+        && data.provider is string && data.provider.size() <= 64
+        && data.status in ['sent', 'failed', 'queued']
+        && (!('messageId' in data) || (data.messageId is string && data.messageId.size() <= 200))
+        && (!('errorMessage' in data) || (data.errorMessage is string && data.errorMessage.size() <= 400))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAppRelease(data) {
+      return data.keys().hasAll(['id', 'platform', 'platformLabel', 'version', 'buildNumber', 'channel', 'downloadUrl', 'fileSizeBytes', 'sha256Checksum', 'minOsRequirement', 'releaseNotes', 'isLatest', 'isRecommended', 'isPublished', 'downloadsCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'platform', 'platformLabel', 'version', 'buildNumber', 'channel', 'fileName', 'downloadUrl', 'storeUrl', 'fileSizeBytes', 'sha256Checksum', 'minOsRequirement', 'releaseNotes', 'isLatest', 'isRecommended', 'isPublished', 'downloadsCount', 'uploadedBy', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.platform)
+        && data.platformLabel is string && data.platformLabel.size() >= 1 && data.platformLabel.size() <= 100
+        && data.version is string && data.version.size() >= 1 && data.version.size() <= 40
+        && data.buildNumber is string && data.buildNumber.size() >= 1 && data.buildNumber.size() <= 40
+        && data.channel in ['stable', 'beta']
+        && (!('fileName' in data) || (data.fileName is string && data.fileName.size() <= 200))
+        && data.downloadUrl is string && data.downloadUrl.size() <= 1000
+        && (!('storeUrl' in data) || (data.storeUrl is string && data.storeUrl.size() <= 1000))
+        && data.fileSizeBytes is int && data.fileSizeBytes >= 0
+        && data.sha256Checksum is string && data.sha256Checksum.size() <= 128
+        && data.minOsRequirement is string && data.minOsRequirement.size() <= 120
+        && data.releaseNotes is string && data.releaseNotes.size() <= 2000
+        && data.isLatest is bool
+        && data.isRecommended is bool
+        && data.isPublished is bool
+        && data.downloadsCount is int && data.downloadsCount >= 0
+        && (!('uploadedBy' in data) || (data.uploadedBy is string && data.uploadedBy.size() <= 200))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
     }
 
     // --- Collection Rules ---
@@ -1127,6 +1376,191 @@ service cloud.firestore {
         && incoming().ownerId == request.auth.uid
         && incoming().createdAt == request.time;
       allow delete: if isValidId(favId) && isVerified() && existing().ownerId == request.auth.uid;
+    }
+
+    // Advertising Placements & Pricing
+    match /adPlacements/{placementId} {
+      allow get: if isValidId(placementId);
+      allow list: if resource.data.id is string;
+      allow create, update: if isValidId(placementId) && hasPermission('manage_ads')
+        && isValidAdPlacement(incoming())
+        && incoming().id == placementId
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(placementId) && hasPermission('manage_ads');
+    }
+
+    // Advertiser Business Profiles
+    match /advertiserProfiles/{uid} {
+      allow get: if isValidId(uid) && isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if (isSignedIn() && resource.data.uid == request.auth.uid) || isBootstrapAdmin();
+      allow create: if isValidId(uid) && isVerified()
+        && isValidAdvertiserProfile(incoming())
+        && incoming().uid == uid
+        && (request.auth.uid == uid || hasPermission('manage_ads'))
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(uid) && isVerified()
+        && isValidAdvertiserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (request.auth.uid == uid || hasPermission('manage_ads'));
+      allow delete: if isValidId(uid) && isSuperAdmin();
+    }
+
+    // Advertising Campaigns (Public reads active ads; Advertisers read/submit own; Admins manage all)
+    match /adCampaigns/{campaignId} {
+      allow get: if isValidId(campaignId) && (
+        existing().status == 'active' ||
+        (isSignedIn() && (existing().advertiserUid == request.auth.uid || isAdmin()))
+      );
+      allow list: if resource.data.status == 'active' || (isSignedIn() && resource.data.advertiserUid == request.auth.uid) || isBootstrapAdmin();
+      allow create: if isValidId(campaignId) && isVerified()
+        && isValidAdCampaign(incoming())
+        && incoming().id == campaignId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          hasPermission('manage_ads') ||
+          (
+            incoming().advertiserUid == request.auth.uid
+            && incoming().status in ['draft', 'pending_payment', 'pending_approval']
+            && incoming().paymentStatus in ['unpaid', 'pending']
+            && incoming().impressions == 0
+            && incoming().clicks == 0
+          )
+        );
+      allow update: if isValidId(campaignId) && isVerified()
+        && isValidAdCampaign(incoming())
+        && incoming().id == existing().id
+        && incoming().advertiserUid == existing().advertiserUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          hasPermission('manage_ads') ||
+          (
+            existing().advertiserUid == request.auth.uid
+            && incoming().impressions == existing().impressions
+            && incoming().clicks == existing().clicks
+            && incoming().baseAmount == existing().baseAmount
+            && incoming().totalAmount == existing().totalAmount
+            && incoming().invoiceNumber == existing().invoiceNumber
+            && incoming().paymentStatus in ['unpaid', 'pending']
+            && incoming().status in ['draft', 'pending_payment', 'pending_approval', 'paused', 'cancelled']
+          )
+        );
+      allow delete: if isValidId(campaignId) && hasPermission('manage_ads');
+    }
+
+    // Ad Networks & Policy Config (Public non-secret client IDs; Admin write)
+    match /adNetworks/{networkId} {
+      allow get: if isValidId(networkId);
+      allow list: if resource.data.id is string;
+      allow create, update: if isValidId(networkId) && hasPermission('manage_ads')
+        && isValidAdNetworkSettings(incoming())
+        && incoming().id == networkId
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Per-route SEO Configuration
+    match /seoConfigs/{routeId} {
+      allow get: if isValidId(routeId);
+      allow list: if resource.data.id is string;
+      allow create, update: if isValidId(routeId) && hasPermission('manage_seo')
+        && isValidSeoConfig(incoming())
+        && incoming().id == routeId
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(routeId) && hasPermission('manage_seo');
+    }
+
+    // Managed 301/302 Redirects
+    match /seoRedirects/{redirectId} {
+      allow get: if isValidId(redirectId);
+      allow list: if resource.data.id is string;
+      allow create, update: if isValidId(redirectId) && hasPermission('manage_seo')
+        && isValidSeoRedirect(incoming())
+        && incoming().id == redirectId;
+      allow delete: if isValidId(redirectId) && hasPermission('manage_seo');
+    }
+
+    // App Store Optimization (ASO) Metadata
+    match /asoMetadata/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if resource.data.id is string;
+      allow create, update: if isValidId(docId) && hasPermission('manage_seo')
+        && isValidAsoMetadata(incoming())
+        && incoming().id == docId
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Email Templates (Admin Email Management)
+    match /emailTemplates/{templateId} {
+      allow get: if isValidId(templateId) && isAdmin();
+      allow list: if isBootstrapAdmin();
+      allow create, update: if isValidId(templateId) && hasPermission('manage_emails')
+        && isValidEmailTemplate(incoming())
+        && incoming().id == templateId
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(templateId) && hasPermission('manage_emails');
+    }
+
+    // Email Subscribers (Owner or Admin)
+    match /emailSubscribers/{subId} {
+      allow get: if isValidId(subId) && isSignedIn() && (existing().uid == request.auth.uid || isAdmin());
+      allow list: if (isSignedIn() && resource.data.uid == request.auth.uid) || isBootstrapAdmin();
+      allow create: if isValidId(subId) && isVerified()
+        && isValidEmailSubscriber(incoming())
+        && incoming().id == subId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (incoming().uid == request.auth.uid || hasPermission('manage_emails'));
+      allow update: if isValidId(subId) && isVerified()
+        && isValidEmailSubscriber(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (existing().uid == request.auth.uid || hasPermission('manage_emails'));
+      allow delete: if isValidId(subId) && hasPermission('manage_emails');
+    }
+
+    // Email Campaigns
+    match /emailCampaigns/{campaignId} {
+      allow get: if isValidId(campaignId) && isAdmin();
+      allow list: if isBootstrapAdmin();
+      allow create, update: if isValidId(campaignId) && hasPermission('manage_emails')
+        && isValidEmailCampaign(incoming())
+        && incoming().id == campaignId;
+      allow delete: if isValidId(campaignId) && hasPermission('manage_emails');
+    }
+
+    // Email Delivery Audit Logs
+    match /emailLogs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isBootstrapAdmin();
+      allow create: if isValidId(logId) && hasPermission('manage_emails')
+        && isValidEmailLog(incoming())
+        && incoming().id == logId
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // App Releases & Native Download Packages
+    match /appReleases/{releaseId} {
+      allow get: if isValidId(releaseId);
+      allow list: if resource.data.isPublished == true || isBootstrapAdmin();
+      allow create: if isValidId(releaseId) && hasPermission('manage_releases')
+        && isValidAppRelease(incoming())
+        && incoming().id == releaseId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(releaseId) && hasPermission('manage_releases')
+        && isValidAppRelease(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(releaseId) && hasPermission('manage_releases');
     }
   }
 }

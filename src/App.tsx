@@ -15,11 +15,14 @@ import {
 } from 'firebase/firestore';
 import {
   Bell,
+  Download,
   LogOut,
+  Megaphone,
+  Menu,
   Search,
   Share2,
-  Shield,
   User as UserIcon,
+  X,
 } from 'lucide-react';
 import {
   auth,
@@ -29,9 +32,13 @@ import {
   OperationType,
 } from './firebase';
 import {
+  AdCampaign,
+  AdNetworkSettings,
   AdminMessage,
   AdminUser,
+  AdPlacement,
   AppPage,
+  AppRelease,
   AppSettings,
   CallSession,
   MatchRecord,
@@ -40,6 +47,8 @@ import {
   PricingPlan,
   PrivateAccount,
   PublicProfile,
+  SeoRedirectRule,
+  SeoRouteConfig,
   SubscriptionRecord,
   SupportTicket,
   SwipeAction,
@@ -62,8 +71,43 @@ import { ProfileAndSettingsPage } from './components/ProfileAndSettingsPage';
 import { MembershipPage } from './components/MembershipPage';
 import { BlogAndPublicPages } from './components/BlogAndPublicPages';
 import { AdminDashboard } from './components/AdminDashboard';
+import { AdminLoginGate } from './components/admin/AdminLoginGate';
 import { PaymentGateModal, PersistentPaymentBar } from './components/PaymentGateModal';
 import { ShareInviteModal } from './components/ShareInviteModal';
+import { DownloadCenterPage } from './components/DownloadCenterPage';
+import { AdvertiserPortalPage } from './components/AdvertiserPortalPage';
+import { VerifyEmailConfirmPage, EmailVerifyBanner } from './components/EmailVerifyBannerModal';
+import { PWAInstallButton } from './components/PWAInstallButton';
+import { OfflineIndicator } from './components/OfflineIndicator';
+import { AdSlot } from './components/AdSlot';
+
+const PATH_TO_PAGE: Record<string, AppPage> = {
+  '/': 'home',
+  '/home': 'home',
+  '/discover': 'discover',
+  '/matches': 'matches',
+  '/messages': 'messages',
+  '/community': 'community',
+  '/membership': 'membership',
+  '/profile': 'profile',
+  '/about': 'about',
+  '/safety': 'safety',
+  '/blog': 'blog',
+  '/privacy': 'privacy',
+  '/terms': 'terms',
+  '/download': 'download',
+  '/advertise': 'advertise',
+  '/verify-email': 'verify_email',
+  '/admin': 'admin',
+};
+
+function resolveInitialPage(): AppPage {
+  if (typeof window === 'undefined') return 'home';
+  const cleanPath = window.location.pathname.replace(/\/+$/, '') || '/';
+  if (PATH_TO_PAGE[cleanPath]) return PATH_TO_PAGE[cleanPath];
+  const q = new URLSearchParams(window.location.search).get('page') as AppPage | null;
+  return q || 'home';
+}
 
 function MainApp() {
   const [authReady, setAuthReady] = useState(false);
@@ -73,15 +117,20 @@ function MainApp() {
   const [myProfile, setMyProfile] = useState<PublicProfile | null>(null);
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
 
-  const [page, setPage] = useState<AppPage>(() => {
-    const p = new URLSearchParams(window.location.search).get('page') as AppPage | null;
-    return p || 'home';
-  });
+  const [page, setPage] = useState<AppPage>(() => resolveInitialPage());
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [uiLang, setUiLang] = useState<UILanguage>('en');
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_PLATFORM_SETTINGS);
 
   const [pricingPlans, setPricingPlans] = useState<PricingPlan[]>([]);
   const [paymentGateways, setPaymentGateways] = useState<PaymentGatewayConfig[]>([]);
+  const [adPlacements, setAdPlacements] = useState<AdPlacement[]>([]);
+  const [adCampaigns, setAdCampaigns] = useState<AdCampaign[]>([]);
+  const [adNetworkSettings, setAdNetworkSettings] = useState<AdNetworkSettings | null>(null);
+  const [seoConfigs, setSeoConfigs] = useState<SeoRouteConfig[]>([]);
+  const [seoRedirects, setSeoRedirects] = useState<SeoRedirectRule[]>([]);
+  const [appReleases, setAppReleases] = useState<AppRelease[]>([]);
+
   const [mySubscriptions, setMySubscriptions] = useState<SubscriptionRecord[]>([]);
   const [myPayments, setMyPayments] = useState<PaymentRecord[]>([]);
   const [mySupportTickets, setMySupportTickets] = useState<SupportTicket[]>([]);
@@ -116,15 +165,59 @@ function MainApp() {
     document.documentElement.lang = uiLang;
   }, [uiLang]);
 
+  // Sync URL popstate & SEO per-route metadata
   useEffect(() => {
-    const title = settings.seoTitle || `${settings.siteName || 'COTTAGE'} — ${settings.tagline || ''}`;
+    const onPopState = () => {
+      setPage(resolveInitialPage());
+      setMobileMenuOpen(false);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  useEffect(() => {
+    const routePath =
+      page === 'home' ? '/' : page === 'verify_email' ? '/verify-email' : `/${page}`;
+    const matchedSeo = seoConfigs.find((s) => s.routePath === routePath || s.id === page);
+
+    const noIndexPages: AppPage[] = ['admin', 'messages', 'profile', 'verify_email'];
+    const title =
+      matchedSeo?.pageTitle ||
+      settings.seoTitle ||
+      `${settings.siteName || 'COTTAGE'} — ${settings.tagline || ''}`;
     if (title) document.title = title;
 
-    const desc = settings.seoDescription || settings.description;
+    const desc =
+      matchedSeo?.metaDescription || settings.seoDescription || settings.description;
     if (desc) {
       const metaDesc = document.querySelector<HTMLMetaElement>('meta[name="description"]');
       if (metaDesc) metaDesc.content = desc;
+      const ogDesc = document.querySelector<HTMLMetaElement>('meta[property="og:description"]');
+      if (ogDesc) ogDesc.content = desc;
     }
+
+    const ogTitle = document.querySelector<HTMLMetaElement>('meta[property="og:title"]');
+    if (ogTitle && (matchedSeo?.ogTitle || title)) ogTitle.content = matchedSeo?.ogTitle || title;
+
+    let robotsMeta = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
+    if (!robotsMeta) {
+      robotsMeta = document.createElement('meta');
+      robotsMeta.name = 'robots';
+      document.head.appendChild(robotsMeta);
+    }
+    if (noIndexPages.includes(page)) {
+      robotsMeta.content = 'noindex, nofollow';
+    } else {
+      robotsMeta.content = matchedSeo?.robotsDirective || 'index, follow';
+    }
+
+    let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.rel = 'canonical';
+      document.head.appendChild(canonical);
+    }
+    canonical.href = matchedSeo?.canonicalUrl || `${window.location.origin}${routePath}`;
 
     if (settings.faviconUrl) {
       let link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
@@ -136,6 +229,8 @@ function MainApp() {
       link.href = settings.faviconUrl;
     }
   }, [
+    page,
+    seoConfigs,
     settings.seoTitle,
     settings.seoDescription,
     settings.siteName,
@@ -144,7 +239,23 @@ function MainApp() {
     settings.faviconUrl,
   ]);
 
-  // Public real-time listeners for platformSettings & active pricingPlans
+  // Apply configured SEO Redirect rules when pathname matches
+  useEffect(() => {
+    if (seoRedirects.length === 0) return;
+    const currentPath = window.location.pathname.replace(/\/+$/, '') || '/';
+    const rule = seoRedirects.find((r) => r.isActive && r.fromPath === currentPath);
+    if (rule && rule.toPath) {
+      if (/^https?:\/\//i.test(rule.toPath)) {
+        window.location.replace(rule.toPath);
+      } else {
+        const cleanTo = rule.toPath.startsWith('/') ? rule.toPath : `/${rule.toPath}`;
+        window.history.replaceState(null, '', cleanTo);
+        setPage(PATH_TO_PAGE[cleanTo] || 'home');
+      }
+    }
+  }, [seoRedirects]);
+
+  // Public real-time listeners for platformSettings, pricingPlans, Ads, SEO, Releases
   useEffect(() => {
     const unsubPlatform = onSnapshot(
       doc(db, 'platformSettings', 'general'),
@@ -179,10 +290,66 @@ function MainApp() {
       () => {}
     );
 
+    const unsubAdPlacements = onSnapshot(
+      collection(db, 'adPlacements'),
+      (snap) => {
+        setAdPlacements(
+          snap.docs.map((d) => d.data() as AdPlacement).sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0))
+        );
+      },
+      () => {}
+    );
+
+    const unsubAdCampaigns = onSnapshot(
+      query(collection(db, 'adCampaigns'), where('status', '==', 'active')),
+      (snap) => {
+        setAdCampaigns(snap.docs.map((d) => d.data() as AdCampaign));
+      },
+      () => {}
+    );
+
+    const unsubAdNetwork = onSnapshot(
+      doc(db, 'adNetworks', 'global'),
+      (snap) => {
+        if (snap.exists()) setAdNetworkSettings(snap.data() as AdNetworkSettings);
+      },
+      () => {}
+    );
+
+    const unsubSeoConfigs = onSnapshot(
+      collection(db, 'seoConfigs'),
+      (snap) => {
+        setSeoConfigs(snap.docs.map((d) => d.data() as SeoRouteConfig));
+      },
+      () => {}
+    );
+
+    const unsubSeoRedirects = onSnapshot(
+      collection(db, 'seoRedirects'),
+      (snap) => {
+        setSeoRedirects(snap.docs.map((d) => d.data() as SeoRedirectRule));
+      },
+      () => {}
+    );
+
+    const unsubReleases = onSnapshot(
+      query(collection(db, 'appReleases'), where('isPublished', '==', true)),
+      (snap) => {
+        setAppReleases(snap.docs.map((d) => d.data() as AppRelease));
+      },
+      () => {}
+    );
+
     return () => {
       unsubPlatform();
       unsubLegacy();
       unsubPlans();
+      unsubAdPlacements();
+      unsubAdCampaigns();
+      unsubAdNetwork();
+      unsubSeoConfigs();
+      unsubSeoRedirects();
+      unsubReleases();
     };
   }, []);
 
@@ -240,16 +407,14 @@ function MainApp() {
             setShowAuthModal(false);
             setPage('admin');
           } else {
-            setNeedsOnboarding(true);
-            setShowAuthModal(true);
+            if (window.location.pathname.replace(/\/+$/, '') !== '/admin') {
+              setNeedsOnboarding(true);
+              setShowAuthModal(true);
+            }
           }
         } else {
           setNeedsOnboarding(false);
           setShowAuthModal(false);
-          const accData = accSnap.data() as PrivateAccount;
-          if ((accData.role === 'admin' && isAuthorizedAdminEmail(user.email)) || adminRecord?.isActive) {
-            setPage('admin');
-          }
         }
       } catch (err) {
         handleFirestoreError(err, OperationType.GET, `accounts/${user.uid}`);
@@ -580,20 +745,58 @@ function MainApp() {
     const protectedPages: AppPage[] = ['discover', 'matches', 'messages', 'community', 'profile'];
     if (protectedPages.includes(target) && !firebaseUser) {
       setShowAuthModal(true);
+      setMobileMenuOpen(false);
       return;
     }
     if (target === 'admin' && !isAdminUser) {
       setPage('home');
+      window.history.pushState(null, '', '/');
+      setMobileMenuOpen(false);
       return;
     }
     setPage(target);
+    setMobileMenuOpen(false);
+    const nextUrl =
+      target === 'home' ? '/' : target === 'verify_email' ? '/verify-email' : `/${target}`;
+    if (window.location.pathname !== nextUrl) {
+      window.history.pushState(null, '', nextUrl);
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  // Private /admin route gateway (never linked in normal user UI; no public signup)
+  if (page === 'admin') {
+    if (!firebaseUser || !isAdminUser) {
+      return (
+        <AdminLoginGate
+          deniedMessage={
+            firebaseUser && !isAdminUser
+              ? 'Access denied: your current account does not hold administrator privileges.'
+              : undefined
+          }
+          onSuccess={() => {
+            setPage('admin');
+            window.history.replaceState(null, '', '/admin');
+          }}
+          onExitPublic={() => handleNavigate('home')}
+        />
+      );
+    }
+    return (
+      <AdminDashboard
+        adminUid={firebaseUser.uid}
+        adminEmail={firebaseUser.email || ''}
+        adminUserRecord={adminUserRecord}
+        settings={settings}
+        onExitAdmin={() => handleNavigate('home')}
+      />
+    );
+  }
 
   // Maintenance mode gate for non-admins
   if (settings.maintenanceMode && !isAdminUser) {
     return (
-      <div className="min-h-screen bg-[#F8F7FC] flex flex-col items-center justify-center p-6 text-center space-y-4">
+      <div className="min-h-screen bg-[#FBF8F5] flex flex-col items-center justify-center p-6 text-center space-y-4">
         <img
           src={
             settings.logoUrl ||
@@ -602,20 +805,13 @@ function MainApp() {
           alt={settings.siteName || 'COTTAGE'}
           className="h-16 object-contain"
         />
-        <h1 className="text-2xl font-bold text-[#222033]">
+        <h1 className="text-2xl font-bold text-[#2A1C19]">
           {settings.siteName || 'COTTAGE'} Scheduled Maintenance
         </h1>
-        <p className="text-sm text-slate-600 max-w-md">
+        <p className="text-sm text-stone-600 max-w-md">
           {settings.maintenanceMessage ||
             'We are performing brief platform updates. Please check back shortly.'}
         </p>
-        <button
-          type="button"
-          onClick={() => setShowAuthModal(true)}
-          className="text-xs font-semibold text-[#5B3CC4] hover:underline cursor-pointer"
-        >
-          Administrator Sign In
-        </button>
         <AuthModal
           isOpen={showAuthModal}
           pendingUser={firebaseUser}
@@ -628,43 +824,57 @@ function MainApp() {
     );
   }
 
-  // Render full-bleed Admin Control Center when on admin route
-  if (page === 'admin' && isAdminUser && firebaseUser) {
-    return (
-      <AdminDashboard
-        adminUid={firebaseUser.uid}
-        adminEmail={firebaseUser.email || ''}
-        adminUserRecord={adminUserRecord}
-        settings={settings}
-        onExitAdmin={() => setPage('home')}
-      />
-    );
-  }
-
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8F7FC]">
+    <div className="min-h-screen flex flex-col bg-[#FBF8F5]">
+      {/* Top Responsive Ad Banner (only renders when an active campaign or approved AdSense exists) */}
+      <AdSlot
+        slotKey="top_header_banner"
+        placements={adPlacements}
+        campaigns={adCampaigns}
+        adNetworkSettings={adNetworkSettings}
+        className="max-w-7xl mx-auto w-full px-4 pt-2"
+      />
+      <AdSlot
+        slotKey="mobile_top_banner"
+        placements={adPlacements}
+        campaigns={adCampaigns}
+        adNetworkSettings={adNetworkSettings}
+        className="max-w-7xl mx-auto w-full px-3 pt-2"
+      />
+
       {/* Strict 3-Zone Top Navigation Bar */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
-          {/* Zone 1: Brand Wordmark */}
-          <button
-            type="button"
-            onClick={() => handleNavigate('home')}
-            className="flex items-center gap-2.5 text-xl font-extrabold tracking-tight text-[#222033] whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <img
-              src={
-                settings.appIconUrl ||
-                '/assets/aistudio/Cottage_Dating_App_icon-removebg-preview_b4e69f69.png'
-              }
-              alt={settings.siteName || 'COTTAGE'}
-              className="w-8 h-8 rounded-lg object-contain"
-            />
-            <span>{settings.siteName || 'COTTAGE'}</span>
-          </button>
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-stone-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          {/* Zone 1: Brand Wordmark + Mobile Hamburger */}
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={mobileMenuOpen}
+              className="md:hidden p-2 rounded-xl text-stone-700 hover:bg-stone-100 touch-target cursor-pointer"
+            >
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleNavigate('home')}
+              className="flex items-center gap-2.5 text-xl font-extrabold tracking-tight text-[#2A1C19] whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <img
+                src={
+                  settings.appIconUrl ||
+                  '/assets/aistudio/Cottage_Dating_App_icon-removebg-preview_b4e69f69.png'
+                }
+                alt={settings.siteName || 'COTTAGE'}
+                className="w-8 h-8 rounded-lg object-contain"
+              />
+              <span>{settings.siteName || 'COTTAGE'}</span>
+            </button>
+          </div>
 
           {/* Zone 2: Single-line Navigation Links */}
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
+          <nav className="hidden md:flex items-center gap-5 lg:gap-6 text-sm font-medium text-stone-600">
             {[
               { id: 'home', label: t(uiLang, 'home') },
               { id: 'discover', label: t(uiLang, 'discover') },
@@ -672,6 +882,7 @@ function MainApp() {
               { id: 'messages', label: t(uiLang, 'messages') },
               { id: 'community', label: t(uiLang, 'community') },
               { id: 'membership', label: t(uiLang, 'membership') },
+              { id: 'download', label: t(uiLang, 'downloadApp') },
             ].map((item) => (
               <button
                 key={item.id}
@@ -679,8 +890,8 @@ function MainApp() {
                 onClick={() => handleNavigate(item.id as AppPage)}
                 className={`whitespace-nowrap shrink-0 transition-colors cursor-pointer pb-0.5 ${
                   page === item.id
-                    ? 'text-[#222033] font-semibold border-b-2 border-[#F36B8F]'
-                    : 'hover:text-[#222033]'
+                    ? 'text-[#2A1C19] font-semibold border-b-2 border-[#E86F52]'
+                    : 'hover:text-[#2A1C19]'
                 }`}
               >
                 {item.label}
@@ -688,13 +899,19 @@ function MainApp() {
             ))}
           </nav>
 
-          {/* Zone 3: Primary Action & Utility Controls */}
-          <div className="flex items-center gap-2 shrink-0 relative">
+          {/* Zone 3: Primary Action & Utility Controls (NO Admin link ever shown to users) */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 relative">
+            <div className="hidden sm:block">
+              <PWAInstallButton
+                compact
+                onOpenDownloadCenter={() => handleNavigate('download')}
+              />
+            </div>
             <select
               value={uiLang}
               onChange={(e) => setUiLang(e.target.value as UILanguage)}
               aria-label="Interface language"
-              className="hidden sm:block text-xs font-semibold text-slate-700 bg-slate-100 rounded-lg px-2 py-1.5 focus:outline-none"
+              className="hidden sm:block text-xs font-semibold text-stone-700 bg-stone-100 rounded-lg px-2 py-1.5 focus:outline-none"
             >
               {UI_LANGUAGES.map((l) => (
                 <option key={l.code} value={l.code}>
@@ -709,7 +926,7 @@ function MainApp() {
                   type="button"
                   onClick={() => setShowSearchModal(true)}
                   aria-label="Search members"
-                  className="p-2 rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer"
+                  className="p-2 rounded-lg text-stone-600 hover:bg-stone-100 cursor-pointer touch-target"
                 >
                   <Search className="w-4 h-4" />
                 </button>
@@ -717,7 +934,7 @@ function MainApp() {
                   type="button"
                   onClick={() => setShowInviteModal(true)}
                   aria-label="Invite friends"
-                  className="p-2 rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer"
+                  className="hidden sm:inline-flex p-2 rounded-lg text-stone-600 hover:bg-stone-100 cursor-pointer touch-target"
                 >
                   <Share2 className="w-4 h-4" />
                 </button>
@@ -726,41 +943,30 @@ function MainApp() {
                     type="button"
                     onClick={() => setShowNotifPanel((s) => !s)}
                     aria-label="Notifications"
-                    className="p-2 rounded-lg text-slate-600 hover:bg-slate-100 relative cursor-pointer"
+                    className="p-2 rounded-lg text-stone-600 hover:bg-stone-100 relative cursor-pointer touch-target"
                   >
                     <Bell className="w-4 h-4" />
                     {unreadNotifsCount > 0 && (
-                      <span className="absolute -top-0.5 -right-0.5 text-[10px] font-extrabold text-white bg-[#F36B8F] rounded-full w-4 h-4 flex items-center justify-center tabular-nums">
+                      <span className="absolute -top-0.5 -right-0.5 text-[10px] font-extrabold text-white bg-[#E86F52] rounded-full w-4 h-4 flex items-center justify-center tabular-nums">
                         {unreadNotifsCount}
                       </span>
                     )}
                   </button>
                 )}
 
-                {isAdminUser ? (
-                  <button
-                    type="button"
-                    onClick={() => handleNavigate('admin')}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#5B3CC4] text-white text-xs font-semibold hover:bg-[#4b2fb0] whitespace-nowrap shrink-0 cursor-pointer"
-                  >
-                    <Shield className="w-3.5 h-3.5" />
-                    {t(uiLang, 'admin')}
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => handleNavigate('profile')}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 text-[#222033] text-xs font-semibold hover:bg-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
-                  >
-                    <UserIcon className="w-3.5 h-3.5" />
-                    {t(uiLang, 'profile')}
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => handleNavigate('profile')}
+                  className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl bg-stone-100 text-[#2A1C19] text-xs font-semibold hover:bg-stone-200 whitespace-nowrap shrink-0 cursor-pointer touch-target"
+                >
+                  <UserIcon className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">{t(uiLang, 'profile')}</span>
+                </button>
                 <button
                   type="button"
                   onClick={handleSignOut}
                   aria-label="Sign out"
-                  className="p-2 rounded-lg text-slate-500 hover:text-[#F36B8F] hover:bg-rose-50 cursor-pointer"
+                  className="p-2 rounded-lg text-stone-500 hover:text-[#B43E46] hover:bg-rose-50 cursor-pointer touch-target"
                 >
                   <LogOut className="w-4 h-4" />
                 </button>
@@ -769,7 +975,7 @@ function MainApp() {
               <button
                 type="button"
                 onClick={() => setShowAuthModal(true)}
-                className="px-4 py-2 rounded-xl bg-[#5B3CC4] text-white text-xs font-semibold hover:bg-[#4b2fb0] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-[#B43E46] text-white text-xs font-semibold hover:bg-[#963138] transition-colors whitespace-nowrap shrink-0 cursor-pointer touch-target"
               >
                 {t(uiLang, 'signIn')}
               </button>
@@ -777,20 +983,20 @@ function MainApp() {
 
             {/* Notifications Popover */}
             {showNotifPanel && myNotifications.length > 0 && (
-              <div className="absolute right-0 top-12 w-80 bg-white border border-slate-200 rounded-2xl shadow-xl p-3 space-y-2 z-50">
-                <div className="text-xs font-bold text-[#222033] px-1">Notifications</div>
-                <div className="max-h-64 overflow-y-auto divide-y divide-slate-100">
+              <div className="absolute right-0 top-12 w-80 bg-white border border-stone-200 rounded-2xl shadow-xl p-3 space-y-2 z-50">
+                <div className="text-xs font-bold text-[#2A1C19] px-1">Notifications</div>
+                <div className="max-h-64 overflow-y-auto divide-y divide-stone-100">
                   {myNotifications.slice(0, 8).map((n) => (
                     <button
                       key={n.id}
                       type="button"
                       onClick={() => void handleMarkNotifRead(n)}
-                      className={`w-full text-left p-2 rounded-lg hover:bg-slate-50 space-y-0.5 cursor-pointer ${
-                        !n.read ? 'bg-[#5B3CC4]/5' : ''
+                      className={`w-full text-left p-2 rounded-lg hover:bg-stone-50 space-y-0.5 cursor-pointer ${
+                        !n.read ? 'bg-[#B43E46]/5' : ''
                       }`}
                     >
-                      <div className="text-xs font-bold text-[#222033]">{n.title}</div>
-                      <div className="text-[11px] text-slate-600">{n.body}</div>
+                      <div className="text-xs font-bold text-[#2A1C19]">{n.title}</div>
+                      <div className="text-[11px] text-stone-600">{n.body}</div>
                     </button>
                   ))}
                 </div>
@@ -799,24 +1005,74 @@ function MainApp() {
           </div>
         </div>
 
-        {/* Mobile Quick Nav */}
-        <div className="md:hidden border-t border-slate-100 px-3 py-2 flex items-center gap-2 overflow-x-auto text-xs font-semibold">
-          {(['home', 'discover', 'matches', 'messages', 'community', 'membership'] as AppPage[]).map(
-            (id) => (
+        {/* Mobile Hamburger Drawer */}
+        {mobileMenuOpen && (
+          <div className="md:hidden border-t border-stone-200 bg-white px-4 py-4 space-y-3 shadow-lg">
+            <div className="grid grid-cols-2 gap-2">
+              {(['home', 'discover', 'matches', 'messages', 'community', 'membership'] as AppPage[]).map(
+                (id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => handleNavigate(id)}
+                    className={`px-3 py-2.5 rounded-xl text-left text-xs font-semibold touch-target cursor-pointer ${
+                      page === id ? 'bg-[#B43E46] text-white' : 'bg-stone-50 text-stone-700'
+                    }`}
+                  >
+                    {t(uiLang, id)}
+                  </button>
+                )
+              )}
               <button
-                key={id}
                 type="button"
-                onClick={() => handleNavigate(id)}
-                className={`px-3 py-1.5 rounded-lg whitespace-nowrap shrink-0 cursor-pointer ${
-                  page === id ? 'bg-[#5B3CC4] text-white' : 'text-slate-600'
+                onClick={() => handleNavigate('download')}
+                className={`px-3 py-2.5 rounded-xl text-left text-xs font-semibold inline-flex items-center gap-1.5 touch-target cursor-pointer ${
+                  page === 'download' ? 'bg-[#B43E46] text-white' : 'bg-stone-50 text-stone-700'
                 }`}
               >
-                {t(uiLang, id)}
+                <Download className="w-3.5 h-3.5" />
+                {t(uiLang, 'downloadApp')}
               </button>
-            )
-          )}
-        </div>
+              <button
+                type="button"
+                onClick={() => handleNavigate('advertise')}
+                className={`px-3 py-2.5 rounded-xl text-left text-xs font-semibold inline-flex items-center gap-1.5 touch-target cursor-pointer ${
+                  page === 'advertise' ? 'bg-[#B43E46] text-white' : 'bg-stone-50 text-stone-700'
+                }`}
+              >
+                <Megaphone className="w-3.5 h-3.5" />
+                {t(uiLang, 'advertise')}
+              </button>
+            </div>
+            <div className="flex items-center justify-between gap-3 pt-2 border-t border-stone-100">
+              <select
+                value={uiLang}
+                onChange={(e) => setUiLang(e.target.value as UILanguage)}
+                aria-label="Mobile interface language"
+                className="text-xs font-semibold text-stone-700 bg-stone-100 rounded-lg px-2.5 py-2"
+              >
+                {UI_LANGUAGES.map((l) => (
+                  <option key={l.code} value={l.code}>
+                    {l.label} ({l.code.toUpperCase()})
+                  </option>
+                ))}
+              </select>
+              <PWAInstallButton
+                compact
+                onOpenDownloadCenter={() => handleNavigate('download')}
+              />
+            </div>
+          </div>
+        )}
       </header>
+
+      {/* Email Verification Reminder Banner */}
+      {firebaseUser && !firebaseUser.emailVerified && account && !account.emailVerified && !isAdminUser && (
+        <EmailVerifyBanner
+          userEmail={firebaseUser.email || account.email}
+          displayName={myProfile?.displayName || firebaseUser.displayName || ''}
+        />
+      )}
 
       {/* Non-Dismissible Persistent Payment Bar */}
       <PersistentPaymentBar
@@ -827,7 +1083,7 @@ function MainApp() {
 
       {/* Suspended Account Notice */}
       {account?.suspended && (
-        <div className="bg-[#F36B8F] text-white text-center py-2.5 px-4 text-xs font-semibold">
+        <div className="bg-[#B43E46] text-white text-center py-2.5 px-4 text-xs font-semibold">
           Your account is currently suspended by {settings.siteName || 'COTTAGE'} Administration. Please contact support.
         </div>
       )}
@@ -843,6 +1099,9 @@ function MainApp() {
             }
             onNavigate={handleNavigate}
             onOpenInvite={() => setShowInviteModal(true)}
+            adPlacements={adPlacements}
+            adCampaigns={adCampaigns}
+            adNetworkSettings={adNetworkSettings}
           />
         )}
 
@@ -902,6 +1161,7 @@ function MainApp() {
             plans={pricingPlans}
             gateways={paymentGateways}
             onRequireSignIn={() => setShowAuthModal(true)}
+            onContinueFree={() => handleNavigate('discover')}
           />
         )}
 
@@ -928,6 +1188,43 @@ function MainApp() {
           page === 'terms') && (
           <BlogAndPublicPages page={page} settings={settings} onNavigate={handleNavigate} />
         )}
+
+        {page === 'download' && (
+          <DownloadCenterPage
+            releases={appReleases}
+            settings={settings}
+            onBackHome={() => handleNavigate('home')}
+          />
+        )}
+
+        {page === 'advertise' && (
+          <AdvertiserPortalPage
+            account={account}
+            placements={adPlacements}
+            settings={settings}
+            onRequireAuth={() => setShowAuthModal(true)}
+          />
+        )}
+
+        {page === 'verify_email' && (
+          <VerifyEmailConfirmPage onGoHome={() => handleNavigate('home')} />
+        )}
+
+        {/* Contextual Footer & Mobile Bottom Ad Placements */}
+        <AdSlot
+          slotKey="bottom_footer"
+          placements={adPlacements}
+          campaigns={adCampaigns}
+          adNetworkSettings={adNetworkSettings}
+          className="max-w-7xl mx-auto w-full px-4 py-4"
+        />
+        <AdSlot
+          slotKey="mobile_bottom_banner"
+          placements={adPlacements}
+          campaigns={adCampaigns}
+          adNetworkSettings={adNetworkSettings}
+          className="max-w-7xl mx-auto w-full px-3 pb-3"
+        />
       </main>
 
       {/* Footer */}
@@ -936,6 +1233,23 @@ function MainApp() {
         onOpenInvite={() => setShowInviteModal(true)}
         uid={firebaseUser?.uid}
       />
+
+      {/* Non-intrusive Frequency-Capped Pop-up & Floating Corner Ad Slots */}
+      <AdSlot
+        slotKey="popup_overlay"
+        placements={adPlacements}
+        campaigns={adCampaigns}
+        adNetworkSettings={adNetworkSettings}
+      />
+      <AdSlot
+        slotKey="floating_corner"
+        placements={adPlacements}
+        campaigns={adCampaigns}
+        adNetworkSettings={adNetworkSettings}
+      />
+
+      {/* Offline Connection Indicator */}
+      <OfflineIndicator />
 
       {/* Modals & Call Overlay */}
       <AuthModal

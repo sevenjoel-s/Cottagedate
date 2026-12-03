@@ -52,13 +52,13 @@ export const ShareInviteModal: React.FC<ShareInviteModalProps> = ({
     {
       name: 'Email',
       href: `mailto:?subject=${encodeURIComponent('Join me on COTTAGE')}&body=${encodeURIComponent(fullShareBody)}`,
-      className: 'bg-indigo-700 hover:bg-indigo-800 text-white',
+      className: 'bg-[#B43E46] hover:bg-[#963138] text-white',
       icon: Mail,
     },
     {
       name: 'SMS',
       href: `sms:?&body=${encodeURIComponent(fullShareBody)}`,
-      className: 'bg-slate-800 hover:bg-slate-900 text-white',
+      className: 'bg-[#2A1C19] hover:bg-[#1A1210] text-white',
       icon: MessageCircle,
     },
     {
@@ -76,32 +76,32 @@ export const ShareInviteModal: React.FC<ShareInviteModalProps> = ({
   ];
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-2xl relative">
+    <div className="fixed inset-0 z-50 bg-[#1A1210]/65 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="bg-white rounded-2xl border border-stone-200 max-w-md w-full p-6 shadow-2xl relative">
         <button
           type="button"
           onClick={onClose}
           aria-label="Close invite modal"
-          className="absolute top-4 right-4 p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+          className="absolute top-4 right-4 p-2 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer"
         >
           <X className="w-5 h-5" />
         </button>
 
         <div className="text-center space-y-2 mb-5">
-          <h3 className="text-xl font-bold text-slate-900">Invite Friends to COTTAGE</h3>
-          <p className="text-sm text-slate-600">
+          <h3 className="text-xl font-bold text-[#2A1C19]">Invite Friends to COTTAGE</h3>
+          <p className="text-sm text-stone-600">
             Generate your personal invite link or let friends scan the COTTAGE QR code.
           </p>
         </div>
 
-        <div className="flex flex-col items-center justify-center p-4 bg-slate-50 rounded-2xl border border-slate-200 mb-5">
+        <div className="flex flex-col items-center justify-center p-4 bg-[#FBF8F5] rounded-2xl border border-stone-200 mb-5">
           <img
             src="/assets/aistudio/COTTAGE-qrcode_5456e33a.png"
             alt="COTTAGE QR Code"
-            className="w-40 h-40 object-contain rounded-lg bg-white p-2 border border-slate-200"
+            className="w-40 h-40 object-contain rounded-lg bg-white p-2 border border-stone-200"
           />
-          <span className="text-xs text-slate-500 mt-2">
-            Invite Code: <strong className="text-slate-900">{inviteCode}</strong>
+          <span className="text-xs text-stone-500 mt-2">
+            Invite Code: <strong className="text-[#2A1C19]">{inviteCode}</strong>
           </span>
         </div>
 
@@ -110,12 +110,12 @@ export const ShareInviteModal: React.FC<ShareInviteModalProps> = ({
             type="text"
             readOnly
             value={inviteUrl}
-            className="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs text-slate-700 font-mono truncate"
+            className="flex-1 px-3 py-2 rounded-xl border border-stone-300 bg-[#FBF8F5] text-xs text-stone-700 font-mono truncate"
           />
           <button
             type="button"
             onClick={handleCopy}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-900 text-white text-xs font-semibold hover:bg-indigo-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#B43E46] text-white text-xs font-semibold hover:bg-[#963138] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
             {copied ? 'Copied' : 'Copy Link'}

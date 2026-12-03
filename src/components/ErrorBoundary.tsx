@@ -36,19 +36,19 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
       }
 
       return (
-        <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-          <div className="max-w-md w-full bg-white border border-slate-200 rounded-2xl p-6 shadow-sm text-center space-y-4">
-            <div className="w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+        <div className="min-h-screen bg-[#FBF8F5] flex items-center justify-center p-6">
+          <div className="max-w-md w-full bg-white border border-stone-200 rounded-2xl p-6 shadow-sm text-center space-y-4">
+            <div className="w-12 h-12 rounded-full bg-rose-50 text-[#B43E46] flex items-center justify-center mx-auto">
               <AlertTriangle className="w-6 h-6" />
             </div>
-            <h2 className="text-lg font-bold text-slate-900">Something interrupted your session</h2>
-            <p className="text-sm text-slate-600 break-words">{friendly}</p>
+            <h2 className="text-lg font-bold text-[#2A1C19]">Something interrupted your session</h2>
+            <p className="text-sm text-stone-600 break-words">{friendly}</p>
             <button
               onClick={() => {
                 this.setState({ hasError: false, message: '' });
                 window.location.reload();
               }}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-900 text-white text-sm font-semibold hover:bg-indigo-800 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#B43E46] text-white text-sm font-semibold hover:bg-[#963138] transition-colors cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" />
               Reload COTTAGE

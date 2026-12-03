@@ -5,26 +5,37 @@
   :root {
     --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
-    --cottage-primary: #5B3CC4;
-    --cottage-secondary: #F36B8F;
-    --cottage-accent: #FFB45C;
-    --cottage-bg: #F8F7FC;
-    --cottage-dark: #222033;
+    --cottage-primary: #B43E46;
+    --cottage-secondary: #E86F52;
+    --cottage-accent: #F4A259;
+    --cottage-bg: #FBF8F5;
+    --cottage-dark: #2A1C19;
+  }
+
+  html,
+  body {
+    overflow-x: clip;
   }
 
   body {
     font-family: var(--font-body);
-    color: #222033;
-    background-color: #F8F7FC;
+    color: #2A1C19;
+    background-color: #FBF8F5;
+    -webkit-tap-highlight-color: transparent;
   }
 
   .dark body {
-    color: #F8F7FC;
-    background-color: #161422;
+    color: #FBF8F5;
+    background-color: #1A1210;
   }
 
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-display);
+  }
+
+  :focus-visible {
+    outline: 2px solid #B43E46;
+    outline-offset: 2px;
   }
 }
 
@@ -34,6 +45,22 @@
 
 .text-balance {
   text-wrap: balance;
+}
+
+@media (max-width: 767px) {
+  .touch-target {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 @media print {

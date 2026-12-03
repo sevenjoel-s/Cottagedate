@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, Sparkles } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Sparkles } from 'lucide-react';
 import {
   AppSettings,
   CurrencyCode,
@@ -17,6 +17,7 @@ interface MembershipPageProps {
   plans: PricingPlan[];
   gateways: PaymentGatewayConfig[];
   onRequireSignIn: () => void;
+  onContinueFree?: () => void;
 }
 
 export const MembershipPage: React.FC<MembershipPageProps> = ({
@@ -26,13 +27,27 @@ export const MembershipPage: React.FC<MembershipPageProps> = ({
   plans,
   gateways,
   onRequireSignIn,
+  onContinueFree,
 }) => {
   const activePlans = useMemo(() => {
     const dbActive = plans.filter((p) => p.isActive);
-    return dbActive.length > 0 ? dbActive : (STARTER_PRICING_PLANS as PricingPlan[]);
+    if (dbActive.length === 0) {
+      return STARTER_PRICING_PLANS as PricingPlan[];
+    }
+    const hasFree = dbActive.some((p) => p.tierKey === 'free' || (p.price === 0 && (p.etbPrice || 0) === 0));
+    if (!hasFree) {
+      const starterFree = STARTER_PRICING_PLANS.find((p) => p.tierKey === 'free');
+      if (starterFree) {
+        return [starterFree as PricingPlan, ...dbActive];
+      }
+    }
+    return dbActive;
   }, [plans]);
 
-  const [selectedPlanId, setSelectedPlanId] = useState<string>(activePlans[0]?.id || '');
+  const [selectedPlanId, setSelectedPlanId] = useState<string>(() => {
+    const featured = activePlans.find((p) => p.isFeatured) || activePlans[0];
+    return featured?.id || '';
+  });
   const [currency, setCurrency] = useState<CurrencyCode>(settings.defaultCurrency || 'USD');
 
   useEffect(() => {
@@ -42,18 +57,36 @@ export const MembershipPage: React.FC<MembershipPageProps> = ({
     }
   }, [activePlans, selectedPlanId]);
 
+  const selectedPlan = useMemo(
+    () => activePlans.find((p) => p.id === selectedPlanId) || activePlans[0],
+    [activePlans, selectedPlanId]
+  );
+
+  const isFreeSelected =
+    selectedPlan?.tierKey === 'free' ||
+    ((selectedPlan?.price ?? 0) === 0 && (selectedPlan?.etbPrice ?? 0) === 0);
+
+  const firstPaidPlan = useMemo(
+    () => activePlans.find((p) => p.tierKey !== 'free' && p.price > 0) || activePlans[0],
+    [activePlans]
+  );
+
   const etbRate = settings.etbPerUsdRate || 125;
+  const freeLimit = settings.freeMessageLimit ?? 3;
+  const remainingFreeMessages = account
+    ? Math.max(0, freeLimit - (account.freeMessagesUsed || 0))
+    : freeLimit;
 
   return (
-    <div className="max-w-6xl mx-auto px-6 py-10 space-y-10">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 space-y-10">
       <div className="text-center max-w-2xl mx-auto space-y-3">
-        <h1 className="text-3xl font-bold text-[#222033]">
+        <h1 className="text-3xl font-bold text-[#2A1C19]">
           {settings.siteName || 'COTTAGE'} Memberships
         </h1>
-        <p className="text-sm text-slate-600">
-          Unlock unlimited global messaging, live language translation, and HD voice & video calls. All plan rates and promotions update live from Administration.
+        <p className="text-sm text-stone-600">
+          Start on our Free Plan or unlock unlimited global messaging, live language translation, and HD voice & video calls. All plan rates update live from Administration.
         </p>
-        <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-200/70">
+        <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-stone-200/75">
           {(settings.supportedCurrencies && settings.supportedCurrencies.length > 0
             ? settings.supportedCurrencies
             : (['USD', 'ETB'] as CurrencyCode[])
@@ -63,7 +96,7 @@ export const MembershipPage: React.FC<MembershipPageProps> = ({
               type="button"
               onClick={() => setCurrency(curr)}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
-                currency === curr ? 'bg-white text-[#222033] shadow-sm' : 'text-slate-600'
+                currency === curr ? 'bg-white text-[#2A1C19] shadow-sm' : 'text-stone-600'
               }`}
             >
               {curr}
@@ -72,14 +105,21 @@ export const MembershipPage: React.FC<MembershipPageProps> = ({
         </div>
       </div>
 
-      <div className="grid md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         {activePlans.map((p) => {
           const active = selectedPlanId === p.id;
+          const isFree = p.tierKey === 'free' || (p.price === 0 && (p.etbPrice || 0) === 0);
+          const isCurrentPlan = Boolean(
+            account &&
+              ((isFree && account.paymentStatus !== 'paid' && account.membershipTier === 'free') ||
+                (!isFree && account.paymentStatus === 'paid' && account.membershipTier === p.tierKey))
+          );
           const displayPrice =
             currency === 'ETB'
               ? p.etbPrice || Math.round(p.price * etbRate)
               : p.price;
           const promoValid =
+            !isFree &&
             (p.promoDiscountPercent || 0) > 0 &&
             (!p.promoExpiresAt || Date.parse(p.promoExpiresAt) > Date.now());
           const effectivePrice = promoValid
@@ -91,48 +131,57 @@ export const MembershipPage: React.FC<MembershipPageProps> = ({
               key={p.id}
               className={`rounded-2xl border p-6 flex flex-col justify-between space-y-6 bg-white ${
                 active
-                  ? 'border-[#5B3CC4] ring-2 ring-[#5B3CC4]/20'
+                  ? 'border-[#B43E46] ring-2 ring-[#B43E46]/20'
                   : p.isFeatured
-                  ? 'border-[#F36B8F]/50'
-                  : 'border-slate-200'
+                  ? 'border-[#E86F52]/60'
+                  : 'border-stone-200'
               }`}
             >
               <div className="space-y-4">
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-[#5B3CC4]">
+                    <span className="text-xs font-semibold text-[#B43E46]">
                       {p.audience || p.tierKey.toUpperCase()}
                     </span>
                     {p.promoLabel && (
-                      <span className="text-[11px] font-bold text-[#F36B8F] inline-flex items-center gap-1">
+                      <span className="text-[11px] font-bold text-[#C84B31] inline-flex items-center gap-1">
                         <Sparkles className="w-3 h-3" />
                         {p.promoLabel}
                       </span>
                     )}
                   </div>
-                  <h2 className="text-xl font-bold text-[#222033] mt-1">{p.name}</h2>
+                  <div className="flex items-center justify-between gap-2 mt-1">
+                    <h2 className="text-xl font-bold text-[#2A1C19]">{p.name}</h2>
+                    {isCurrentPlan && (
+                      <span className="text-[11px] font-bold text-emerald-700">
+                        Current Plan
+                      </span>
+                    )}
+                  </div>
                   {p.description && (
-                    <p className="text-xs text-slate-500 mt-1">{p.description}</p>
+                    <p className="text-xs text-stone-500 mt-1">{p.description}</p>
                   )}
                   <div className="mt-3 flex items-baseline gap-2">
-                    <span className="text-3xl font-extrabold text-[#222033] tabular-nums">
-                      {formatMoney(effectivePrice, currency)}
+                    <span className="text-3xl font-extrabold text-[#2A1C19] tabular-nums">
+                      {isFree ? 'Free' : formatMoney(effectivePrice, currency)}
                     </span>
                     {promoValid && (
-                      <span className="text-sm line-through text-slate-400 tabular-nums">
+                      <span className="text-sm line-through text-stone-400 tabular-nums">
                         {formatMoney(displayPrice, currency)}
                       </span>
                     )}
-                    <span className="text-xs text-slate-500">per {p.billingCycle}</span>
+                    <span className="text-xs text-stone-500">
+                      {isFree ? '$0 forever' : `per ${p.billingCycle}`}
+                    </span>
                   </div>
                   {p.freeTrialEnabled && p.trialDays > 0 && (
-                    <div className="text-xs font-semibold text-[#5B3CC4] mt-1">
+                    <div className="text-xs font-semibold text-[#B43E46] mt-1">
                       Includes {p.trialDays}-day free trial
                     </div>
                   )}
                 </div>
 
-                <ul className="space-y-2.5 text-sm text-slate-700">
+                <ul className="space-y-2.5 text-sm text-stone-700">
                   {p.features.map((feat) => (
                     <li key={feat} className="flex items-start gap-2">
                       <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
@@ -142,7 +191,7 @@ export const MembershipPage: React.FC<MembershipPageProps> = ({
                 </ul>
 
                 {(p.cancellationPolicy || p.refundPolicy) && (
-                  <p className="text-[11px] text-slate-500 border-t border-slate-100 pt-2">
+                  <p className="text-[11px] text-stone-500 border-t border-stone-100 pt-2">
                     {p.cancellationPolicy}
                   </p>
                 )}
@@ -153,19 +202,69 @@ export const MembershipPage: React.FC<MembershipPageProps> = ({
                 onClick={() => setSelectedPlanId(p.id)}
                 className={`w-full py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
                   active
-                    ? 'bg-[#5B3CC4] text-white'
-                    : 'border border-slate-300 text-slate-800 hover:bg-slate-50'
+                    ? 'bg-[#B43E46] text-white'
+                    : 'border border-stone-300 text-stone-800 hover:bg-stone-50'
                 }`}
               >
-                {active ? 'Selected for Checkout' : `Select ${p.name}`}
+                {active
+                  ? isFree
+                    ? 'Free Plan Selected'
+                    : 'Selected for Checkout'
+                  : isFree
+                  ? 'Choose Free Plan'
+                  : `Select ${p.name}`}
               </button>
             </div>
           );
         })}
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 max-w-2xl mx-auto">
-        {account ? (
+      <div className="bg-white border border-stone-200 rounded-2xl p-6 max-w-2xl mx-auto">
+        {isFreeSelected ? (
+          <div className="text-center space-y-4 py-2">
+            <div className="text-xs font-bold uppercase tracking-wide text-[#B43E46]">
+              Free Forever Membership — $0 / {currency === 'ETB' ? '0 ETB' : '$0'}
+            </div>
+            <h3 className="text-xl font-bold text-[#2A1C19]">
+              {account ? 'You Can Start Connecting on the Free Plan' : 'Create Your Free COTTAGE Account'}
+            </h3>
+            <p className="text-sm text-stone-600 max-w-lg mx-auto">
+              {account
+                ? `Your account includes profile discovery, Likes, Community Stories, and ${remainingFreeMessages} of ${freeLimit} free intro chat messages remaining. No payment or card required.`
+                : `Sign in free with Google to browse verified profiles worldwide, join Community Stories, and send up to ${freeLimit} intro messages at no cost.`}
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+              {account ? (
+                <button
+                  type="button"
+                  onClick={() => onContinueFree?.()}
+                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#B43E46] text-white text-sm font-semibold hover:bg-[#963138] cursor-pointer"
+                >
+                  Continue on Free Plan
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onRequireSignIn}
+                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#B43E46] text-white text-sm font-semibold hover:bg-[#963138] cursor-pointer"
+                >
+                  Start Free with Google
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              )}
+              {firstPaidPlan && firstPaidPlan.id !== selectedPlan?.id && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedPlanId(firstPaidPlan.id)}
+                  className="px-5 py-2.5 rounded-xl border border-stone-300 text-stone-800 text-sm font-semibold hover:bg-stone-50 cursor-pointer"
+                >
+                  Upgrade to {firstPaidPlan.name}
+                </button>
+              )}
+            </div>
+          </div>
+        ) : account ? (
           <PayPalHostedCheckout
             account={account}
             displayName={displayName}
@@ -174,19 +273,20 @@ export const MembershipPage: React.FC<MembershipPageProps> = ({
             gateways={gateways}
             selectedPlanId={selectedPlanId}
             selectedCurrency={currency}
+            onContinueFree={onContinueFree}
           />
         ) : (
           <div className="text-center space-y-3 py-4">
-            <h3 className="text-lg font-bold text-[#222033]">
+            <h3 className="text-lg font-bold text-[#2A1C19]">
               Sign in to activate your membership
             </h3>
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-stone-600">
               Sign in with Google first so your payment and subscription attach securely to your verified account.
             </p>
             <button
               type="button"
               onClick={onRequireSignIn}
-              className="px-6 py-2.5 rounded-xl bg-[#5B3CC4] text-white text-sm font-semibold hover:bg-[#4b2fb0] cursor-pointer"
+              className="px-6 py-2.5 rounded-xl bg-[#B43E46] text-white text-sm font-semibold hover:bg-[#963138] cursor-pointer"
             >
               Sign In with Google
             </button>

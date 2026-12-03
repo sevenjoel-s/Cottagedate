@@ -176,7 +176,7 @@ export const CallCenter: React.FC<CallCenterProps> = ({
   // Incoming Ringing Banner for Callee
   if (!isCaller && activeCall.status === 'ringing') {
     return (
-      <div className="fixed bottom-6 right-6 z-50 bg-indigo-950 text-white rounded-2xl border border-white/15 p-5 shadow-2xl w-80 space-y-4">
+      <div className="fixed bottom-6 right-6 z-50 bg-[#261B18] text-white rounded-2xl border border-[#F4A259]/30 p-5 shadow-2xl w-80 space-y-4">
         <div className="flex items-center gap-3">
           <img
             src={peerPhoto || '/assets/aistudio/Cottage_Dating_App_icon-removebg-preview_b4e69f69.png'}
@@ -213,18 +213,18 @@ export const CallCenter: React.FC<CallCenterProps> = ({
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
-      <div className="bg-slate-900 border border-white/15 rounded-3xl max-w-3xl w-full overflow-hidden text-white shadow-2xl">
+    <div className="fixed inset-0 z-50 bg-[#1A1210]/90 backdrop-blur-md flex items-center justify-center p-4">
+      <div className="bg-[#261B18] border border-white/15 rounded-3xl max-w-3xl w-full overflow-hidden text-white shadow-2xl">
         <div className="p-4 border-b border-white/10 flex items-center justify-between">
           <div>
             <div className="text-sm font-bold">{peerName}</div>
-            <div className="text-xs text-slate-400 tabular-nums">
+            <div className="text-xs text-stone-400 tabular-nums">
               {activeCall.status === 'active'
                 ? `${connectionState} · ${formatDuration(elapsedSeconds)}`
                 : 'Calling...'}
             </div>
           </div>
-          <span className="text-xs font-semibold text-amber-300 uppercase">
+          <span className="text-xs font-semibold text-[#F4A259] uppercase">
             {activeCall.callType} Call
           </span>
         </div>
@@ -251,13 +251,13 @@ export const CallCenter: React.FC<CallCenterProps> = ({
             autoPlay
             muted
             playsInline
-            className={`w-36 aspect-video rounded-xl object-cover border border-white/25 absolute bottom-4 right-4 bg-slate-800 ${
+            className={`w-36 aspect-video rounded-xl object-cover border border-white/25 absolute bottom-4 right-4 bg-[#1A1210] ${
               activeCall.callType === 'audio' ? 'hidden' : ''
             }`}
           />
         </div>
 
-        <div className="p-5 flex items-center justify-center gap-4 bg-slate-900">
+        <div className="p-5 flex items-center justify-center gap-4 bg-[#261B18]">
           <button
             type="button"
             onClick={toggleMic}

@@ -17,12 +17,12 @@ export const OnlineBadge: React.FC<OnlineBadgeProps> = ({
     <span
       className={`inline-flex items-center gap-1.5 font-medium whitespace-nowrap shrink-0 ${
         size === 'sm' ? 'text-xs' : 'text-sm'
-      } ${isOnline ? 'text-emerald-700' : 'text-slate-500'}`}
+      } ${isOnline ? 'text-emerald-700' : 'text-stone-500'}`}
     >
       <span
         className={`inline-block rounded-full ${
           size === 'sm' ? 'w-2 h-2' : 'w-2.5 h-2.5'
-        } ${isOnline ? 'bg-emerald-500' : 'bg-slate-400'}`}
+        } ${isOnline ? 'bg-emerald-500' : 'bg-stone-400'}`}
         aria-hidden="true"
       />
       <span>{isOnline ? onlineLabel : offlineLabel}</span>

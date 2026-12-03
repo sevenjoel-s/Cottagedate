@@ -99,9 +99,9 @@ export const PlatformSettingsPanel: React.FC<PlatformSettingsPanelProps> = ({
           telegram: (form.socialLinks?.telegram || '').trim().slice(0, 200),
           youtube: (form.socialLinks?.youtube || '').trim().slice(0, 200),
         },
-        primaryColor: (form.primaryColor || '#5B3CC4').trim(),
-        secondaryColor: (form.secondaryColor || '#F36B8F').trim(),
-        accentColor: (form.accentColor || '#FFB45C').trim(),
+        primaryColor: (form.primaryColor || '#B43E46').trim(),
+        secondaryColor: (form.secondaryColor || '#E86F52').trim(),
+        accentColor: (form.accentColor || '#F4A259').trim(),
         defaultTheme: form.defaultTheme === 'dark' ? 'dark' : 'light',
         maintenanceMode: Boolean(form.maintenanceMode),
         maintenanceMessage: (form.maintenanceMessage || '').trim().slice(0, 400),
@@ -192,7 +192,7 @@ export const PlatformSettingsPanel: React.FC<PlatformSettingsPanelProps> = ({
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-200/70 dark:bg-white/5 rounded-xl">
+        <div className="flex flex-wrap items-center gap-1 p-1 bg-stone-200/70 dark:bg-white/5 rounded-xl">
           {canManageSettings && (
             <>
               {[
@@ -207,8 +207,8 @@ export const PlatformSettingsPanel: React.FC<PlatformSettingsPanelProps> = ({
                   onClick={() => setSection(t.id as typeof section)}
                   className={`px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer ${
                     section === t.id
-                      ? 'bg-white dark:bg-[#222033] text-[#222033] dark:text-white shadow-sm'
-                      : 'text-slate-600 dark:text-slate-300'
+                      ? 'bg-white dark:bg-[#261B18] text-[#2A1C19] dark:text-white shadow-sm'
+                      : 'text-stone-600 dark:text-stone-300'
                   }`}
                 >
                   {t.label}
@@ -222,8 +222,8 @@ export const PlatformSettingsPanel: React.FC<PlatformSettingsPanelProps> = ({
               onClick={() => setSection('seo')}
               className={`px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer ${
                 section === 'seo'
-                  ? 'bg-white dark:bg-[#222033] text-[#222033] dark:text-white shadow-sm'
-                  : 'text-slate-600 dark:text-slate-300'
+                  ? 'bg-white dark:bg-[#261B18] text-[#2A1C19] dark:text-white shadow-sm'
+                  : 'text-stone-600 dark:text-stone-300'
               }`}
             >
               SEO & Metadata
@@ -235,51 +235,51 @@ export const PlatformSettingsPanel: React.FC<PlatformSettingsPanelProps> = ({
           type="button"
           disabled={saving}
           onClick={() => setConfirmSave(true)}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#5B3CC4] text-white text-xs font-semibold hover:bg-[#4b2fb0] disabled:opacity-50 cursor-pointer"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#B43E46] text-white text-xs font-semibold hover:bg-[#963138] disabled:opacity-50 cursor-pointer"
         >
           <Save className="w-4 h-4" />
           {saving ? 'Saving...' : 'Save Platform Settings'}
         </button>
       </div>
 
-      <div className="bg-white dark:bg-[#222033] border border-slate-200 dark:border-white/10 rounded-2xl p-6 space-y-6">
+      <div className="bg-white dark:bg-[#261B18] border border-stone-200 dark:border-white/10 rounded-2xl p-6 space-y-6">
         {/* SECTION 1: Branding, Theme, Contact & Social */}
         {section === 'branding' && canManageSettings && (
           <div className="space-y-6">
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-200 mb-1">
                   Website Name
                 </label>
                 <input
                   type="text"
                   value={form.siteName || ''}
                   onChange={(e) => setForm({ ...form, siteName: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-200 mb-1">
                   Tagline
                 </label>
                 <input
                   type="text"
                   value={form.tagline || ''}
                   onChange={(e) => setForm({ ...form, tagline: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+              <label className="block text-xs font-semibold text-stone-700 dark:text-stone-200 mb-1">
                 Website Description
               </label>
               <textarea
                 rows={2}
                 value={form.description || ''}
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
               />
             </div>
 
@@ -294,16 +294,16 @@ export const PlatformSettingsPanel: React.FC<PlatformSettingsPanelProps> = ({
               ).map((asset) => (
                 <div
                   key={asset.key}
-                  className="p-4 rounded-xl border border-slate-200 dark:border-white/10 space-y-2"
+                  className="p-4 rounded-xl border border-stone-200 dark:border-white/10 space-y-2"
                 >
-                  <div className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                  <div className="text-xs font-semibold text-stone-700 dark:text-stone-200">
                     {asset.label}
                   </div>
                   {form[asset.key] && (
                     <img
                       src={form[asset.key]}
                       alt={asset.label}
-                      className="h-12 object-contain rounded-lg bg-[#F8F7FC] p-1"
+                      className="h-12 object-contain rounded-lg bg-[#FBF8F5] p-1"
                     />
                   )}
                   <input
@@ -311,9 +311,9 @@ export const PlatformSettingsPanel: React.FC<PlatformSettingsPanelProps> = ({
                     value={form[asset.key] || ''}
                     onChange={(e) => setForm({ ...form, [asset.key]: e.target.value })}
                     placeholder="URL or upload below"
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-xs"
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-xs"
                   />
-                  <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5B3CC4] dark:text-[#FFB45C] cursor-pointer">
+                  <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B43E46] dark:text-[#F4A259] cursor-pointer">
                     <ImagePlus className="w-3.5 h-3.5" />
                     Upload Image
                     <input
@@ -328,66 +328,66 @@ export const PlatformSettingsPanel: React.FC<PlatformSettingsPanelProps> = ({
             </div>
 
             {/* Colors & Theme */}
-            <div className="grid sm:grid-cols-4 gap-4 pt-2 border-t border-slate-100 dark:border-white/10">
+            <div className="grid sm:grid-cols-4 gap-4 pt-2 border-t border-stone-100 dark:border-white/10">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1 flex items-center gap-1">
+                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-200 mb-1 flex items-center gap-1">
                   <Palette className="w-3.5 h-3.5" /> Primary Color
                 </label>
                 <div className="flex items-center gap-2">
                   <input
                     type="color"
-                    value={form.primaryColor || '#5B3CC4'}
+                    value={form.primaryColor || '#B43E46'}
                     onChange={(e) => setForm({ ...form, primaryColor: e.target.value })}
                     className="w-9 h-9 rounded cursor-pointer border-0"
                   />
                   <input
                     type="text"
-                    value={form.primaryColor || '#5B3CC4'}
+                    value={form.primaryColor || '#B43E46'}
                     onChange={(e) => setForm({ ...form, primaryColor: e.target.value })}
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-xs font-mono"
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-xs font-mono"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-200 mb-1">
                   Secondary Color
                 </label>
                 <div className="flex items-center gap-2">
                   <input
                     type="color"
-                    value={form.secondaryColor || '#F36B8F'}
+                    value={form.secondaryColor || '#E86F52'}
                     onChange={(e) => setForm({ ...form, secondaryColor: e.target.value })}
                     className="w-9 h-9 rounded cursor-pointer border-0"
                   />
                   <input
                     type="text"
-                    value={form.secondaryColor || '#F36B8F'}
+                    value={form.secondaryColor || '#E86F52'}
                     onChange={(e) => setForm({ ...form, secondaryColor: e.target.value })}
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-xs font-mono"
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-xs font-mono"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-200 mb-1">
                   Accent Color
                 </label>
                 <div className="flex items-center gap-2">
                   <input
                     type="color"
-                    value={form.accentColor || '#FFB45C'}
+                    value={form.accentColor || '#F4A259'}
                     onChange={(e) => setForm({ ...form, accentColor: e.target.value })}
                     className="w-9 h-9 rounded cursor-pointer border-0"
                   />
                   <input
                     type="text"
-                    value={form.accentColor || '#FFB45C'}
+                    value={form.accentColor || '#F4A259'}
                     onChange={(e) => setForm({ ...form, accentColor: e.target.value })}
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-xs font-mono"
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-xs font-mono"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-200 mb-1">
                   Default Theme
                 </label>
                 <select
@@ -395,36 +395,36 @@ export const PlatformSettingsPanel: React.FC<PlatformSettingsPanelProps> = ({
                   onChange={(e) =>
                     setForm({ ...form, defaultTheme: e.target.value as 'light' | 'dark' })
                   }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
                 >
-                  <option value="light">Light (#F8F7FC)</option>
-                  <option value="dark">Dark (#222033)</option>
+                  <option value="light">Light (#FBF8F5)</option>
+                  <option value="dark">Dark (#261B18)</option>
                 </select>
               </div>
             </div>
 
             {/* Contact & Social */}
-            <div className="grid sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100 dark:border-white/10">
+            <div className="grid sm:grid-cols-2 gap-4 pt-2 border-t border-stone-100 dark:border-white/10">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-200 mb-1">
                   Contact Email
                 </label>
                 <input
                   type="email"
                   value={form.contactEmail || ''}
                   onChange={(e) => setForm({ ...form, contactEmail: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-200 mb-1">
                   Support Phone
                 </label>
                 <input
                   type="text"
                   value={form.supportPhone || ''}
                   onChange={(e) => setForm({ ...form, supportPhone: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
                 />
               </div>
             </div>
@@ -433,7 +433,7 @@ export const PlatformSettingsPanel: React.FC<PlatformSettingsPanelProps> = ({
               {(['instagram', 'telegram', 'tiktok', 'twitter', 'facebook', 'youtube'] as const).map(
                 (net) => (
                   <div key={net}>
-                    <label className="block text-xs font-semibold capitalize text-slate-700 dark:text-slate-200 mb-1">
+                    <label className="block text-xs font-semibold capitalize text-stone-700 dark:text-stone-200 mb-1">
                       {net} URL
                     </label>
                     <input
@@ -446,7 +446,7 @@ export const PlatformSettingsPanel: React.FC<PlatformSettingsPanelProps> = ({
                         })
                       }
                       placeholder={`https://${net}.com/cottage`}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-xs"
+                      className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-xs"
                     />
                   </div>
                 )
@@ -460,7 +460,7 @@ export const PlatformSettingsPanel: React.FC<PlatformSettingsPanelProps> = ({
           <div className="space-y-5">
             <div className="grid sm:grid-cols-3 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-200 mb-1">
                   Default Language
                 </label>
                 <select
@@ -468,7 +468,7 @@ export const PlatformSettingsPanel: React.FC<PlatformSettingsPanelProps> = ({
                   onChange={(e) =>
                     setForm({ ...form, defaultLanguage: e.target.value as UILanguage })
                   }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
                 >
                   {UI_LANGUAGES.map((l) => (
                     <option key={l.code} value={l.code}>
@@ -479,7 +479,7 @@ export const PlatformSettingsPanel: React.FC<PlatformSettingsPanelProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-200 mb-1">
                   Default Currency
                 </label>
                 <select
@@ -487,7 +487,7 @@ export const PlatformSettingsPanel: React.FC<PlatformSettingsPanelProps> = ({
                   onChange={(e) =>
                     setForm({ ...form, defaultCurrency: e.target.value as CurrencyCode })
                   }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
                 >
                   {CURRENCIES.map((c) => (
                     <option key={c} value={c}>
@@ -498,7 +498,7 @@ export const PlatformSettingsPanel: React.FC<PlatformSettingsPanelProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-200 mb-1">
                   ETB Exchange Rate (ETB per 1 USD)
                 </label>
                 <input
@@ -507,25 +507,25 @@ export const PlatformSettingsPanel: React.FC<PlatformSettingsPanelProps> = ({
                   min="1"
                   value={form.etbPerUsdRate ?? 125}
                   onChange={(e) => setForm({ ...form, etbPerUsdRate: Number(e.target.value) })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm tabular-nums"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm tabular-nums"
                 />
               </div>
             </div>
 
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-200 mb-1">
                   Platform Time Zone
                 </label>
                 <input
                   type="text"
                   value={form.timezone || 'Africa/Addis_Ababa'}
                   onChange={(e) => setForm({ ...form, timezone: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-200 mb-1">
                   Minimum Age Requirement (18+)
                 </label>
                 <input
@@ -534,13 +534,13 @@ export const PlatformSettingsPanel: React.FC<PlatformSettingsPanelProps> = ({
                   max={100}
                   value={form.minimumAge ?? 18}
                   onChange={(e) => setForm({ ...form, minimumAge: Number(e.target.value) })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm tabular-nums"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm tabular-nums"
                 />
               </div>
             </div>
 
             <div className="space-y-2">
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
+              <label className="block text-xs font-semibold text-stone-700 dark:text-stone-200">
                 Supported UI Languages
               </label>
               <div className="flex flex-wrap gap-2">
@@ -549,7 +549,7 @@ export const PlatformSettingsPanel: React.FC<PlatformSettingsPanelProps> = ({
                   return (
                     <label
                       key={l.code}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 text-xs cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-stone-200 dark:border-white/10 text-xs cursor-pointer"
                     >
                       <input
                         type="checkbox"
@@ -563,7 +563,7 @@ export const PlatformSettingsPanel: React.FC<PlatformSettingsPanelProps> = ({
                               : curr.filter((x) => x !== l.code),
                           });
                         }}
-                        className="accent-[#5B3CC4]"
+                        className="accent-[#B43E46]"
                       />
                       {l.label}
                     </label>
@@ -573,7 +573,7 @@ export const PlatformSettingsPanel: React.FC<PlatformSettingsPanelProps> = ({
             </div>
 
             <div className="space-y-2">
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
+              <label className="block text-xs font-semibold text-stone-700 dark:text-stone-200">
                 Supported Checkout Currencies
               </label>
               <div className="flex flex-wrap gap-2">
@@ -582,7 +582,7 @@ export const PlatformSettingsPanel: React.FC<PlatformSettingsPanelProps> = ({
                   return (
                     <label
                       key={c}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 text-xs cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-stone-200 dark:border-white/10 text-xs cursor-pointer"
                     >
                       <input
                         type="checkbox"
@@ -596,7 +596,7 @@ export const PlatformSettingsPanel: React.FC<PlatformSettingsPanelProps> = ({
                               : curr.filter((x) => x !== c),
                           });
                         }}
-                        className="accent-[#5B3CC4]"
+                        className="accent-[#B43E46]"
                       />
                       {c}
                     </label>
@@ -622,9 +622,9 @@ export const PlatformSettingsPanel: React.FC<PlatformSettingsPanelProps> = ({
               ].map((toggle) => (
                 <label
                   key={toggle.key}
-                  className="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 dark:border-white/10 cursor-pointer"
+                  className="flex items-center justify-between p-3.5 rounded-xl border border-stone-200 dark:border-white/10 cursor-pointer"
                 >
-                  <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                  <span className="text-xs font-semibold text-stone-800 dark:text-stone-200">
                     {toggle.label}
                   </span>
                   <input
@@ -634,7 +634,7 @@ export const PlatformSettingsPanel: React.FC<PlatformSettingsPanelProps> = ({
                       setForm({ ...form, [toggle.key]: e.target.checked })
                     }
                     className={
-                      toggle.key === 'maintenanceMode' ? 'accent-[#F36B8F]' : 'accent-[#5B3CC4]'
+                      toggle.key === 'maintenanceMode' ? 'accent-[#E86F52]' : 'accent-[#B43E46]'
                     }
                   />
                 </label>
@@ -643,7 +643,7 @@ export const PlatformSettingsPanel: React.FC<PlatformSettingsPanelProps> = ({
 
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-200 mb-1">
                   Free Message Limit Before Checkout Gate
                 </label>
                 <input
@@ -652,11 +652,11 @@ export const PlatformSettingsPanel: React.FC<PlatformSettingsPanelProps> = ({
                   max={100}
                   value={form.freeMessageLimit}
                   onChange={(e) => setForm({ ...form, freeMessageLimit: Number(e.target.value) })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm tabular-nums"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm tabular-nums"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-200 mb-1">
                   Renewal Reminder Notice (Days Before Expiry)
                 </label>
                 <input
@@ -667,32 +667,32 @@ export const PlatformSettingsPanel: React.FC<PlatformSettingsPanelProps> = ({
                   onChange={(e) =>
                     setForm({ ...form, renewalReminderDays: Number(e.target.value) })
                   }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm tabular-nums"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm tabular-nums"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+              <label className="block text-xs font-semibold text-stone-700 dark:text-stone-200 mb-1">
                 Maintenance Mode Banner Message
               </label>
               <input
                 type="text"
                 value={form.maintenanceMessage || ''}
                 onChange={(e) => setForm({ ...form, maintenanceMessage: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+              <label className="block text-xs font-semibold text-stone-700 dark:text-stone-200 mb-1">
                 Default Friend Invite Share Message
               </label>
               <input
                 type="text"
                 value={form.inviteMessage || ''}
                 onChange={(e) => setForm({ ...form, inviteMessage: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
               />
             </div>
           </div>
@@ -702,36 +702,36 @@ export const PlatformSettingsPanel: React.FC<PlatformSettingsPanelProps> = ({
         {section === 'legal' && canManageSettings && (
           <div className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1 flex items-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#5B3CC4]" /> Terms and Conditions
+              <label className="block text-xs font-semibold text-stone-700 dark:text-stone-200 mb-1 flex items-center gap-1.5">
+                <ShieldCheck className="w-3.5 h-3.5 text-[#B43E46]" /> Terms and Conditions
               </label>
               <textarea
                 rows={4}
                 value={form.termsContent || ''}
                 onChange={(e) => setForm({ ...form, termsContent: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+              <label className="block text-xs font-semibold text-stone-700 dark:text-stone-200 mb-1">
                 Privacy Policy
               </label>
               <textarea
                 rows={4}
                 value={form.privacyContent || ''}
                 onChange={(e) => setForm({ ...form, privacyContent: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+              <label className="block text-xs font-semibold text-stone-700 dark:text-stone-200 mb-1">
                 Community & Safety Guidelines
               </label>
               <textarea
                 rows={4}
                 value={form.communityGuidelines || ''}
                 onChange={(e) => setForm({ ...form, communityGuidelines: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
               />
             </div>
           </div>
@@ -740,12 +740,12 @@ export const PlatformSettingsPanel: React.FC<PlatformSettingsPanelProps> = ({
         {/* SECTION 5: SEO Manager */}
         {section === 'seo' && (canManageSeo || canManageSettings) && (
           <div className="space-y-4">
-            <div className="flex items-center justify-between p-4 rounded-xl bg-[#F8F7FC] dark:bg-white/5 border border-slate-200 dark:border-white/10">
+            <div className="flex items-center justify-between p-4 rounded-xl bg-[#FBF8F5] dark:bg-white/5 border border-stone-200 dark:border-white/10">
               <div>
-                <div className="text-sm font-bold text-[#222033] dark:text-white flex items-center gap-1.5">
-                  <Globe className="w-4 h-4 text-[#5B3CC4]" /> Search Engine Indexing
+                <div className="text-sm font-bold text-[#2A1C19] dark:text-white flex items-center gap-1.5">
+                  <Globe className="w-4 h-4 text-[#B43E46]" /> Search Engine Indexing
                 </div>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-stone-500">
                   Controls public robots.txt directives. Private chat, profile, and admin pages always remain noindex.
                 </p>
               </div>
@@ -753,12 +753,12 @@ export const PlatformSettingsPanel: React.FC<PlatformSettingsPanelProps> = ({
                 type="checkbox"
                 checked={form.seoIndexingEnabled !== false}
                 onChange={(e) => setForm({ ...form, seoIndexingEnabled: e.target.checked })}
-                className="accent-[#5B3CC4] w-4 h-4 cursor-pointer"
+                className="accent-[#B43E46] w-4 h-4 cursor-pointer"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+              <label className="block text-xs font-semibold text-stone-700 dark:text-stone-200 mb-1">
                 Public SEO Title
               </label>
               <input
@@ -766,12 +766,12 @@ export const PlatformSettingsPanel: React.FC<PlatformSettingsPanelProps> = ({
                 maxLength={160}
                 value={form.seoTitle || ''}
                 onChange={(e) => setForm({ ...form, seoTitle: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+              <label className="block text-xs font-semibold text-stone-700 dark:text-stone-200 mb-1">
                 Meta Description
               </label>
               <textarea
@@ -779,22 +779,22 @@ export const PlatformSettingsPanel: React.FC<PlatformSettingsPanelProps> = ({
                 maxLength={400}
                 value={form.seoDescription || ''}
                 onChange={(e) => setForm({ ...form, seoDescription: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
               />
             </div>
 
             <div className="grid sm:grid-cols-2 gap-4 items-center">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-200 mb-1">
                   OpenGraph Share Image URL
                 </label>
                 <input
                   type="text"
                   value={form.seoOgImage || ''}
                   onChange={(e) => setForm({ ...form, seoOgImage: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
                 />
-                <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5B3CC4] dark:text-[#FFB45C] mt-2 cursor-pointer">
+                <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B43E46] dark:text-[#F4A259] mt-2 cursor-pointer">
                   <Sparkles className="w-3.5 h-3.5" />
                   Upload New OG Social Banner
                   <input
@@ -809,7 +809,7 @@ export const PlatformSettingsPanel: React.FC<PlatformSettingsPanelProps> = ({
                 <img
                   src={form.seoOgImage}
                   alt="SEO OpenGraph preview"
-                  className="h-28 w-full object-cover rounded-xl border border-slate-200 dark:border-white/10"
+                  className="h-28 w-full object-cover rounded-xl border border-stone-200 dark:border-white/10"
                 />
               )}
             </div>

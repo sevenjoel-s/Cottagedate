@@ -18,9 +18,11 @@ import {
   CreditCard,
   Database,
   Download,
+  Globe,
   HeartHandshake,
   Lock,
   LogOut,
+  Mail,
   Megaphone,
   Menu,
   MessageSquare,
@@ -34,6 +36,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   Sliders,
+  Smartphone,
   Sun,
   Tag,
   Trash2,
@@ -83,6 +86,10 @@ import { PlatformSettingsPanel } from './admin/PlatformSettingsPanel';
 import { PricingManagementPanel } from './admin/PricingManagementPanel';
 import { RolesAndAuditPanel } from './admin/RolesAndAuditPanel';
 import { SubscriptionsAndPaymentsPanel } from './admin/SubscriptionsAndPaymentsPanel';
+import { AdminAdsPanel } from './admin/AdminAdsPanel';
+import { AdminEmailPanel } from './admin/AdminEmailPanel';
+import { AdminSeoPanel } from './admin/AdminSeoPanel';
+import { AdminReleasesPanel } from './admin/AdminReleasesPanel';
 
 interface AdminDashboardProps {
   adminUid: string;
@@ -98,6 +105,10 @@ type AdminSectionId =
   | 'pricing'
   | 'subscriptions'
   | 'gateways'
+  | 'ads'
+  | 'emails'
+  | 'seo_aso'
+  | 'releases'
   | 'moderation'
   | 'roles'
   | 'settings';
@@ -346,6 +357,43 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       if (heartbeatTimer) clearInterval(heartbeatTimer);
     };
   }, [adminUid, adminEmail, isBootstrap, adminUserRecord?.isActive]);
+
+  // 15-minute idle session auto-expiry for security compliance
+  useEffect(() => {
+    if (lockStatus !== 'granted') return;
+    const IDLE_LIMIT_MS = 15 * 60 * 1000;
+    let timer = window.setTimeout(() => {
+      void updateDoc(doc(db, 'admin_session', 'active'), {
+        isActive: false,
+        lastHeartbeat: serverTimestamp(),
+      })
+        .catch(() => {})
+        .finally(() => {
+          onExitAdmin();
+        });
+    }, IDLE_LIMIT_MS);
+
+    const resetTimer = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        void updateDoc(doc(db, 'admin_session', 'active'), {
+          isActive: false,
+          lastHeartbeat: serverTimestamp(),
+        })
+          .catch(() => {})
+          .finally(() => {
+            onExitAdmin();
+          });
+      }, IDLE_LIMIT_MS);
+    };
+
+    const events = ['mousemove', 'keydown', 'click', 'scroll', 'touchstart'] as const;
+    events.forEach((evt) => window.addEventListener(evt, resetTimer, { passive: true }));
+    return () => {
+      window.clearTimeout(timer);
+      events.forEach((evt) => window.removeEventListener(evt, resetTimer));
+    };
+  }, [lockStatus, onExitAdmin]);
 
   // Subscribe to all Admin collections once lock granted
   useEffect(() => {
@@ -862,9 +910,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   if (lockStatus === 'checking') {
     return (
       <div className="max-w-xl mx-auto px-6 py-16 text-center">
-        <div className="bg-white border border-slate-200 rounded-2xl p-8 space-y-3">
-          <Lock className="w-8 h-8 text-[#5B3CC4] mx-auto" />
-          <h2 className="text-lg font-bold text-[#222033]">
+        <div className="bg-white border border-stone-200 rounded-2xl p-8 space-y-3">
+          <Lock className="w-8 h-8 text-[#B43E46] mx-auto" />
+          <h2 className="text-lg font-bold text-[#2A1C19]">
             Verifying Exclusive Admin Session Lock...
           </h2>
         </div>
@@ -876,13 +924,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     return (
       <div className="max-w-xl mx-auto px-6 py-16 text-center">
         <div className="bg-white border border-rose-200 rounded-2xl p-8 space-y-4">
-          <ShieldAlert className="w-10 h-10 text-[#F36B8F] mx-auto" />
-          <h2 className="text-xl font-bold text-[#222033]">Single-Admin Lock Active</h2>
-          <p className="text-sm text-slate-600">{lockMessage}</p>
+          <ShieldAlert className="w-10 h-10 text-[#E86F52] mx-auto" />
+          <h2 className="text-xl font-bold text-[#2A1C19]">Single-Admin Lock Active</h2>
+          <p className="text-sm text-stone-600">{lockMessage}</p>
           <button
             type="button"
             onClick={onExitAdmin}
-            className="px-5 py-2.5 rounded-xl bg-[#222033] text-white text-sm font-semibold hover:bg-slate-800 cursor-pointer"
+            className="px-5 py-2.5 rounded-xl bg-[#2A1C19] text-white text-sm font-semibold hover:bg-stone-800 cursor-pointer"
           >
             Return to Home
           </button>
@@ -931,6 +979,30 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       visible: can('manage_gateways'),
     },
     {
+      id: 'ads',
+      label: 'Advertising & Revenue',
+      icon: Megaphone,
+      visible: can('manage_ads'),
+    },
+    {
+      id: 'emails',
+      label: 'Email & Verification',
+      icon: Mail,
+      visible: can('manage_emails'),
+    },
+    {
+      id: 'seo_aso',
+      label: 'SEO & ASO Studio',
+      icon: Globe,
+      visible: can('manage_seo'),
+    },
+    {
+      id: 'releases',
+      label: 'App & Downloads',
+      icon: Smartphone,
+      visible: can('manage_releases'),
+    },
+    {
       id: 'moderation',
       label: 'Moderation Queue',
       icon: ShieldAlert,
@@ -964,15 +1036,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   });
 
   return (
-    <div className="min-h-screen bg-[#F8F7FC] dark:bg-[#161422] text-[#222033] dark:text-slate-100 flex">
+    <div className="min-h-screen bg-[#FBF8F5] dark:bg-[#1A1210] text-[#2A1C19] dark:text-stone-100 flex overflow-x-clip">
       {/* Toast notification */}
       {toast && (
         <div
           role="status"
           className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-xl border text-xs font-semibold flex items-center gap-2 ${
             toast.type === 'success'
-              ? 'bg-[#222033] text-white border-[#5B3CC4]'
-              : 'bg-[#F36B8F] text-white border-rose-400'
+              ? 'bg-[#2A1C19] text-white border-[#B43E46]'
+              : 'bg-[#E86F52] text-white border-rose-400'
           }`}
         >
           <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -980,13 +1052,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </div>
       )}
 
+      {mobileMenuOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-black/50 backdrop-blur-xs lg:hidden"
+          onClick={() => setMobileMenuOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
       {/* Collapsible Sidebar */}
       <aside
-        className={`no-print fixed lg:static inset-y-0 left-0 z-40 bg-white dark:bg-[#222033] border-r border-slate-200 dark:border-white/10 flex flex-col transition-all duration-200 ${
+        className={`no-print fixed lg:static inset-y-0 left-0 z-40 bg-white dark:bg-[#261B18] border-r border-stone-200 dark:border-white/10 flex flex-col transition-all duration-200 ${
           sidebarCollapsed ? 'lg:w-20' : 'lg:w-64'
         } ${mobileMenuOpen ? 'translate-x-0 w-64' : '-translate-x-full lg:translate-x-0'}`}
       >
-        <div className="h-16 px-4 border-b border-slate-200 dark:border-white/10 flex items-center justify-between gap-2">
+        <div className="h-16 px-4 border-b border-stone-200 dark:border-white/10 flex items-center justify-between gap-2">
           {!sidebarCollapsed && (
             <div className="flex items-center gap-2 min-w-0">
               <img
@@ -998,10 +1078,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 className="w-7 h-7 rounded-lg object-contain shrink-0"
               />
               <div className="truncate">
-                <div className="text-sm font-extrabold tracking-tight text-[#222033] dark:text-white truncate">
+                <div className="text-sm font-extrabold tracking-tight text-[#2A1C19] dark:text-white truncate">
                   {settings.siteName || 'COTTAGE'} Control
                 </div>
-                <div className="text-[10px] font-semibold text-[#5B3CC4] dark:text-[#FFB45C] truncate">
+                <div className="text-[10px] font-semibold text-[#B43E46] dark:text-[#F4A259] truncate">
                   {effectiveRoleInfo.roleName}
                 </div>
               </div>
@@ -1010,7 +1090,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           <button
             type="button"
             onClick={() => setSidebarCollapsed((c) => !c)}
-            className="hidden lg:inline-flex p-1.5 rounded-lg text-slate-400 hover:text-[#5B3CC4] cursor-pointer"
+            className="hidden lg:inline-flex p-1.5 rounded-lg text-stone-400 hover:text-[#B43E46] cursor-pointer"
             aria-label="Toggle sidebar width"
           >
             {sidebarCollapsed ? (
@@ -1022,7 +1102,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           <button
             type="button"
             onClick={() => setMobileMenuOpen(false)}
-            className="lg:hidden p-1.5 rounded-lg text-slate-400"
+            className="lg:hidden p-1.5 rounded-lg text-stone-400"
             aria-label="Close mobile menu"
           >
             <X className="w-4 h-4" />
@@ -1046,8 +1126,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   title={sidebarCollapsed ? item.label : undefined}
                   className={`w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
                     active
-                      ? 'bg-[#5B3CC4] text-white'
-                      : 'text-slate-600 dark:text-slate-300 hover:bg-[#F8F7FC] dark:hover:bg-white/5'
+                      ? 'bg-[#B43E46] text-white'
+                      : 'text-stone-600 dark:text-stone-300 hover:bg-[#FBF8F5] dark:hover:bg-white/5'
                   }`}
                 >
                   <span className="flex items-center gap-2.5 truncate">
@@ -1057,7 +1137,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   {!sidebarCollapsed && item.badge !== undefined && item.badge > 0 && (
                     <span
                       className={`tabular-nums text-[11px] font-bold ${
-                        active ? 'text-[#FFB45C]' : 'text-[#F36B8F]'
+                        active ? 'text-[#F4A259]' : 'text-[#E86F52]'
                       }`}
                     >
                       {item.badge}
@@ -1068,19 +1148,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             })}
         </nav>
 
-        <div className="p-3 border-t border-slate-200 dark:border-white/10 space-y-2">
+        <div className="p-3 border-t border-stone-200 dark:border-white/10 space-y-2">
           <button
             type="button"
             onClick={() => setDarkMode((d) => !d)}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-white/5 cursor-pointer"
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl border border-stone-200 dark:border-white/10 text-xs font-semibold hover:bg-stone-50 dark:hover:bg-white/5 cursor-pointer"
           >
-            {darkMode ? <Sun className="w-4 h-4 text-[#FFB45C]" /> : <Moon className="w-4 h-4 text-[#5B3CC4]" />}
+            {darkMode ? <Sun className="w-4 h-4 text-[#F4A259]" /> : <Moon className="w-4 h-4 text-[#B43E46]" />}
             {!sidebarCollapsed && <span>{darkMode ? 'Light Mode' : 'Dark Mode'}</span>}
           </button>
           <button
             type="button"
             onClick={handleReleaseAndExit}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-500/10 text-[#F36B8F] text-xs font-semibold hover:bg-rose-100 cursor-pointer"
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-500/10 text-[#E86F52] text-xs font-semibold hover:bg-rose-100 cursor-pointer"
           >
             <LogOut className="w-4 h-4" />
             {!sidebarCollapsed && <span>Release Lock & Exit</span>}
@@ -1091,21 +1171,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Bar */}
-        <header className="no-print h-16 px-4 sm:px-6 bg-white dark:bg-[#222033] border-b border-slate-200 dark:border-white/10 flex items-center justify-between gap-4">
+        <header className="no-print h-16 px-4 sm:px-6 bg-white dark:bg-[#261B18] border-b border-stone-200 dark:border-white/10 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden p-2 rounded-lg border border-slate-200 dark:border-white/10"
+              className="lg:hidden p-2 rounded-lg border border-stone-200 dark:border-white/10"
               aria-label="Open admin menu"
             >
               <Menu className="w-4 h-4" />
             </button>
             <div>
-              <h1 className="text-base sm:text-lg font-bold text-[#222033] dark:text-white">
+              <h1 className="text-base sm:text-lg font-bold text-[#2A1C19] dark:text-white">
                 {navItems.find((i) => i.id === section)?.label || 'Admin Control Center'}
               </h1>
-              <div className="text-[11px] text-slate-500">
+              <div className="text-[11px] text-stone-500">
                 Signed in as {adminEmail} · Role: {effectiveRoleInfo.roleName}
               </div>
             </div>
@@ -1116,7 +1196,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => setSimulatedRoleId('actual')}
-                className="px-3 py-1.5 rounded-lg bg-[#FFB45C]/20 text-[#222033] dark:text-[#FFB45C] text-[11px] font-bold cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-[#F4A259]/20 text-[#2A1C19] dark:text-[#F4A259] text-[11px] font-bold cursor-pointer"
               >
                 Exit Role Preview
               </button>
@@ -1124,15 +1204,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <button
               type="button"
               onClick={handleDownloadJsonBackup}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-300 dark:border-white/15 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-white/5 cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-stone-300 dark:border-white/15 text-xs font-semibold hover:bg-stone-50 dark:hover:bg-white/5 cursor-pointer"
             >
-              <Database className="w-3.5 h-3.5 text-[#5B3CC4]" />
+              <Database className="w-3.5 h-3.5 text-[#B43E46]" />
               Backup JSON
             </button>
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-300 dark:border-white/15 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-white/5 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-stone-300 dark:border-white/15 text-xs font-semibold hover:bg-stone-50 dark:hover:bg-white/5 cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" />
               Print Report
@@ -1145,9 +1225,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           {section === 'overview' && (
             <div className="space-y-6">
               {/* Date Filter & CSV Export Bar */}
-              <div className="no-print flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-[#222033] border border-slate-200 dark:border-white/10 rounded-2xl p-4">
+              <div className="no-print flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-[#261B18] border border-stone-200 dark:border-white/10 rounded-2xl p-4">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Sliders className="w-4 h-4 text-[#5B3CC4]" />
+                  <Sliders className="w-4 h-4 text-[#B43E46]" />
                   <span className="text-xs font-semibold">Date Filter:</span>
                   {(['7d', '30d', '90d', 'all', 'custom'] as const).map((r) => (
                     <button
@@ -1156,8 +1236,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       onClick={() => setDateRange(r)}
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
                         dateRange === r
-                          ? 'bg-[#5B3CC4] text-white'
-                          : 'bg-[#F8F7FC] dark:bg-white/5 text-slate-600 dark:text-slate-300'
+                          ? 'bg-[#B43E46] text-white'
+                          : 'bg-[#FBF8F5] dark:bg-white/5 text-stone-600 dark:text-stone-300'
                       }`}
                     >
                       {r === 'all' ? 'All Time' : r === 'custom' ? 'Custom' : `Last ${r}`}
@@ -1169,14 +1249,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         type="date"
                         value={customStart}
                         onChange={(e) => setCustomStart(e.target.value)}
-                        className="px-2 py-1 rounded-lg border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-xs"
+                        className="px-2 py-1 rounded-lg border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-xs"
                       />
                       <span className="text-xs">to</span>
                       <input
                         type="date"
                         value={customEnd}
                         onChange={(e) => setCustomEnd(e.target.value)}
-                        className="px-2 py-1 rounded-lg border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-xs"
+                        className="px-2 py-1 rounded-lg border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-xs"
                       />
                     </div>
                   )}
@@ -1206,7 +1286,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       ]
                     )
                   }
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-slate-300 dark:border-white/15 text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-stone-300 dark:border-white/15 text-xs font-semibold cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
                   Export Summary CSV
@@ -1215,12 +1295,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
               {/* Primary KPI Cards */}
               <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="bg-white dark:bg-[#222033] border border-slate-200 dark:border-white/10 rounded-2xl p-5 space-y-1">
-                  <div className="text-xs font-semibold text-slate-500">Total Registered Users</div>
-                  <div className="text-2xl font-extrabold text-[#222033] dark:text-white tabular-nums">
+                <div className="bg-white dark:bg-[#261B18] border border-stone-200 dark:border-white/10 rounded-2xl p-5 space-y-1">
+                  <div className="text-xs font-semibold text-stone-500">Total Registered Users</div>
+                  <div className="text-2xl font-extrabold text-[#2A1C19] dark:text-white tabular-nums">
                     {analytics.totalUsers}
                   </div>
-                  <div className="text-xs text-slate-500 tabular-nums">
+                  <div className="text-xs text-stone-500 tabular-nums">
                     {analytics.activeUsers} active ·{' '}
                     <span className="text-emerald-600 font-semibold">
                       {analytics.onlineUsers} online now
@@ -1228,37 +1308,37 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   </div>
                 </div>
 
-                <div className="bg-white dark:bg-[#222033] border border-slate-200 dark:border-white/10 rounded-2xl p-5 space-y-1">
-                  <div className="text-xs font-semibold text-slate-500">New Registrations</div>
-                  <div className="text-2xl font-extrabold text-[#5B3CC4] dark:text-[#FFB45C] tabular-nums">
-                    +{analytics.newMonth} <span className="text-xs font-medium text-slate-400">30d</span>
+                <div className="bg-white dark:bg-[#261B18] border border-stone-200 dark:border-white/10 rounded-2xl p-5 space-y-1">
+                  <div className="text-xs font-semibold text-stone-500">New Registrations</div>
+                  <div className="text-2xl font-extrabold text-[#B43E46] dark:text-[#F4A259] tabular-nums">
+                    +{analytics.newMonth} <span className="text-xs font-medium text-stone-400">30d</span>
                   </div>
-                  <div className="text-xs text-slate-500 tabular-nums">
+                  <div className="text-xs text-stone-500 tabular-nums">
                     Today: {analytics.newToday} · This Week: {analytics.newWeek}
                   </div>
                 </div>
 
-                <div className="bg-white dark:bg-[#222033] border border-slate-200 dark:border-white/10 rounded-2xl p-5 space-y-1">
-                  <div className="text-xs font-semibold text-slate-500">
+                <div className="bg-white dark:bg-[#261B18] border border-stone-200 dark:border-white/10 rounded-2xl p-5 space-y-1">
+                  <div className="text-xs font-semibold text-stone-500">
                     Total Revenue & MRR
                   </div>
-                  <div className="text-2xl font-extrabold text-[#222033] dark:text-white tabular-nums">
+                  <div className="text-2xl font-extrabold text-[#2A1C19] dark:text-white tabular-nums">
                     {formatMoney(analytics.totalRevenueUsd, 'USD')}
                   </div>
-                  <div className="text-xs text-slate-500 tabular-nums">
+                  <div className="text-xs text-stone-500 tabular-nums">
                     MRR: <strong className="text-emerald-600">{formatMoney(analytics.mrrUsd, 'USD')}</strong> ·{' '}
                     {analytics.activeSubsCount} active / {analytics.expiredSubsCount} expired
                   </div>
                 </div>
 
-                <div className="bg-white dark:bg-[#222033] border border-slate-200 dark:border-white/10 rounded-2xl p-5 space-y-1">
-                  <div className="text-xs font-semibold text-slate-500">
+                <div className="bg-white dark:bg-[#261B18] border border-stone-200 dark:border-white/10 rounded-2xl p-5 space-y-1">
+                  <div className="text-xs font-semibold text-stone-500">
                     Payments, Refunds & Trust
                   </div>
-                  <div className="text-2xl font-extrabold text-[#F36B8F] tabular-nums">
-                    {analytics.pendingModeration} <span className="text-xs font-medium text-slate-400">open reports</span>
+                  <div className="text-2xl font-extrabold text-[#E86F52] tabular-nums">
+                    {analytics.pendingModeration} <span className="text-xs font-medium text-stone-400">open reports</span>
                   </div>
-                  <div className="text-xs text-slate-500 tabular-nums">
+                  <div className="text-xs text-stone-500 tabular-nums">
                     {analytics.completedCount} paid / {analytics.failedCount} failed ·{' '}
                     {analytics.refundCount} refunds ({formatMoney(analytics.totalRefundsUsd, 'USD')})
                   </div>
@@ -1267,22 +1347,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
               {/* Charts Row */}
               <div className="grid lg:grid-cols-2 gap-6">
-                <div className="bg-white dark:bg-[#222033] border border-slate-200 dark:border-white/10 rounded-2xl p-5 space-y-3">
+                <div className="bg-white dark:bg-[#261B18] border border-stone-200 dark:border-white/10 rounded-2xl p-5 space-y-3">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-sm font-bold text-[#222033] dark:text-white">
+                    <h2 className="text-sm font-bold text-[#2A1C19] dark:text-white">
                       Monthly Revenue (USD Equivalent)
                     </h2>
-                    <span className="text-[11px] text-slate-500">6-month trend</span>
+                    <span className="text-[11px] text-stone-500">6-month trend</span>
                   </div>
                   <RevenueBarChart data={analytics.revenueChart} valuePrefix="$" />
                 </div>
 
-                <div className="bg-white dark:bg-[#222033] border border-slate-200 dark:border-white/10 rounded-2xl p-5 space-y-3">
+                <div className="bg-white dark:bg-[#261B18] border border-stone-200 dark:border-white/10 rounded-2xl p-5 space-y-3">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-sm font-bold text-[#222033] dark:text-white">
+                    <h2 className="text-sm font-bold text-[#2A1C19] dark:text-white">
                       Member Registration Growth
                     </h2>
-                    <span className="text-[11px] text-slate-500">6-month signups</span>
+                    <span className="text-[11px] text-stone-500">6-month signups</span>
                   </div>
                   <UserGrowthLineChart data={analytics.growthChart} />
                 </div>
@@ -1290,15 +1370,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
               {/* Breakdown Row: Gender Stats, Popular Plans, Engagement */}
               <div className="grid md:grid-cols-3 gap-6">
-                <div className="bg-white dark:bg-[#222033] border border-slate-200 dark:border-white/10 rounded-2xl p-5 space-y-3">
-                  <h3 className="text-sm font-bold text-[#222033] dark:text-white">
+                <div className="bg-white dark:bg-[#261B18] border border-stone-200 dark:border-white/10 rounded-2xl p-5 space-y-3">
+                  <h3 className="text-sm font-bold text-[#2A1C19] dark:text-white">
                     Voluntary Profile Gender Stats
                   </h3>
                   <div className="space-y-2 text-xs tabular-nums">
                     {[
-                      { label: 'Female / Woman', val: analytics.femaleCount, color: 'bg-[#F36B8F]' },
-                      { label: 'Male / Man', val: analytics.maleCount, color: 'bg-[#5B3CC4]' },
-                      { label: 'Non-binary / Other', val: analytics.otherGenderCount, color: 'bg-[#FFB45C]' },
+                      { label: 'Female / Woman', val: analytics.femaleCount, color: 'bg-[#E86F52]' },
+                      { label: 'Male / Man', val: analytics.maleCount, color: 'bg-[#B43E46]' },
+                      { label: 'Non-binary / Other', val: analytics.otherGenderCount, color: 'bg-[#F4A259]' },
                     ].map((row) => {
                       const pct =
                         analytics.totalUsers > 0
@@ -1312,7 +1392,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               {row.val} ({pct}%)
                             </span>
                           </div>
-                          <div className="h-2 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden">
+                          <div className="h-2 rounded-full bg-stone-100 dark:bg-white/10 overflow-hidden">
                             <div style={{ width: `${pct}%` }} className={`h-full ${row.color}`} />
                           </div>
                         </div>
@@ -1321,21 +1401,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   </div>
                 </div>
 
-                <div className="bg-white dark:bg-[#222033] border border-slate-200 dark:border-white/10 rounded-2xl p-5 space-y-3">
-                  <h3 className="text-sm font-bold text-[#222033] dark:text-white">
+                <div className="bg-white dark:bg-[#261B18] border border-stone-200 dark:border-white/10 rounded-2xl p-5 space-y-3">
+                  <h3 className="text-sm font-bold text-[#2A1C19] dark:text-white">
                     Popular Subscription Plans
                   </h3>
                   {analytics.popularPlans.length === 0 ? (
-                    <p className="text-xs text-slate-500">No active subscriptions recorded yet.</p>
+                    <p className="text-xs text-stone-500">No active subscriptions recorded yet.</p>
                   ) : (
                     <div className="space-y-2.5 text-xs tabular-nums">
                       {analytics.popularPlans.map(([name, count]) => (
                         <div
                           key={name}
-                          className="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-white/5"
+                          className="flex items-center justify-between py-1.5 border-b border-stone-100 dark:border-white/5"
                         >
                           <span className="font-semibold">{name}</span>
-                          <span className="font-bold text-[#5B3CC4] dark:text-[#FFB45C]">
+                          <span className="font-bold text-[#B43E46] dark:text-[#F4A259]">
                             {count} subscribers
                           </span>
                         </div>
@@ -1344,26 +1424,26 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   )}
                 </div>
 
-                <div className="bg-white dark:bg-[#222033] border border-slate-200 dark:border-white/10 rounded-2xl p-5 space-y-3">
-                  <h3 className="text-sm font-bold text-[#222033] dark:text-white flex items-center gap-1.5">
-                    <Activity className="w-4 h-4 text-[#5B3CC4]" /> Platform Engagement
+                <div className="bg-white dark:bg-[#261B18] border border-stone-200 dark:border-white/10 rounded-2xl p-5 space-y-3">
+                  <h3 className="text-sm font-bold text-[#2A1C19] dark:text-white flex items-center gap-1.5">
+                    <Activity className="w-4 h-4 text-[#B43E46]" /> Platform Engagement
                   </h3>
                   <div className="space-y-2 text-xs tabular-nums">
-                    <div className="flex justify-between py-1.5 border-b border-slate-100 dark:border-white/5">
+                    <div className="flex justify-between py-1.5 border-b border-stone-100 dark:border-white/5">
                       <span>Active Match Threads</span>
                       <strong>{platformStats.matches}</strong>
                     </div>
-                    <div className="flex justify-between py-1.5 border-b border-slate-100 dark:border-white/5">
+                    <div className="flex justify-between py-1.5 border-b border-stone-100 dark:border-white/5">
                       <span>Community Stories & Posts</span>
                       <strong>{platformStats.posts}</strong>
                     </div>
-                    <div className="flex justify-between py-1.5 border-b border-slate-100 dark:border-white/5">
+                    <div className="flex justify-between py-1.5 border-b border-stone-100 dark:border-white/5">
                       <span>Voice & Video Calls Initiated</span>
                       <strong>{platformStats.calls}</strong>
                     </div>
                     <div className="flex justify-between py-1.5">
                       <span>Open Support Tickets</span>
-                      <strong className="text-[#F36B8F]">{analytics.openTickets}</strong>
+                      <strong className="text-[#E86F52]">{analytics.openTickets}</strong>
                     </div>
                   </div>
                 </div>
@@ -1375,14 +1455,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           {section === 'users' && (
             <div className="space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-200/70 dark:bg-white/5 rounded-xl">
+                <div className="flex flex-wrap items-center gap-1 p-1 bg-stone-200/70 dark:bg-white/5 rounded-xl">
                   <button
                     type="button"
                     onClick={() => setUsersSubTab('members')}
                     className={`px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer ${
                       usersSubTab === 'members'
-                        ? 'bg-white dark:bg-[#222033] text-[#222033] dark:text-white shadow-sm'
-                        : 'text-slate-600 dark:text-slate-300'
+                        ? 'bg-white dark:bg-[#261B18] text-[#2A1C19] dark:text-white shadow-sm'
+                        : 'text-stone-600 dark:text-stone-300'
                     }`}
                   >
                     Members ({nonAdminAccounts.length})
@@ -1393,8 +1473,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       onClick={() => setUsersSubTab('tickets')}
                       className={`px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer ${
                         usersSubTab === 'tickets'
-                          ? 'bg-white dark:bg-[#222033] text-[#222033] dark:text-white shadow-sm'
-                          : 'text-slate-600 dark:text-slate-300'
+                          ? 'bg-white dark:bg-[#261B18] text-[#2A1C19] dark:text-white shadow-sm'
+                          : 'text-stone-600 dark:text-stone-300'
                       }`}
                     >
                       Support Tickets ({supportTickets.length})
@@ -1406,8 +1486,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       onClick={() => setUsersSubTab('broadcasts')}
                       className={`px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer ${
                         usersSubTab === 'broadcasts'
-                          ? 'bg-white dark:bg-[#222033] text-[#222033] dark:text-white shadow-sm'
-                          : 'text-slate-600 dark:text-slate-300'
+                          ? 'bg-white dark:bg-[#261B18] text-[#2A1C19] dark:text-white shadow-sm'
+                          : 'text-stone-600 dark:text-stone-300'
                       }`}
                     >
                       Broadcasts & Notices ({adminMessages.length})
@@ -1418,13 +1498,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 {usersSubTab === 'members' && (
                   <div className="flex items-center gap-2">
                     <div className="relative">
-                      <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
                       <input
                         type="text"
                         value={userSearch}
                         onChange={(e) => setUserSearch(e.target.value)}
                         placeholder="Search name, email, UID, country..."
-                        className="pl-9 pr-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#222033] text-xs"
+                        className="pl-9 pr-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#261B18] text-xs"
                       />
                     </div>
                     <button
@@ -1445,7 +1525,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           ])
                         )
                       }
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#222033] text-xs font-semibold cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#261B18] text-xs font-semibold cursor-pointer"
                     >
                       <Download className="w-3.5 h-3.5" />
                       CSV
@@ -1455,10 +1535,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </div>
 
               {usersSubTab === 'members' && (
-                <div className="bg-white dark:bg-[#222033] border border-slate-200 dark:border-white/10 rounded-2xl overflow-hidden">
+                <div className="bg-white dark:bg-[#261B18] border border-stone-200 dark:border-white/10 rounded-2xl overflow-hidden">
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-sm">
-                      <thead className="bg-[#F8F7FC] dark:bg-white/5 border-b border-slate-200 dark:border-white/10 text-xs text-slate-600 dark:text-slate-300">
+                      <thead className="bg-[#FBF8F5] dark:bg-white/5 border-b border-stone-200 dark:border-white/10 text-xs text-stone-600 dark:text-stone-300">
                         <tr>
                           <th className="px-4 py-3 font-semibold">Member</th>
                           <th className="px-4 py-3 font-semibold">Private Email & UID</th>
@@ -1467,10 +1547,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           <th className="px-4 py-3 font-semibold text-right">Action</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100 dark:divide-white/5">
+                      <tbody className="divide-y divide-stone-100 dark:divide-white/5">
                         {filteredMembers.length === 0 ? (
                           <tr>
-                            <td colSpan={5} className="px-4 py-10 text-center text-slate-500">
+                            <td colSpan={5} className="px-4 py-10 text-center text-stone-500">
                               No matching registered members found.
                             </td>
                           </tr>
@@ -1478,25 +1558,25 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           filteredMembers.map((acc) => {
                             const prof = profilesById[acc.uid];
                             return (
-                              <tr key={acc.uid} className="hover:bg-slate-50/70 dark:hover:bg-white/5">
+                              <tr key={acc.uid} className="hover:bg-stone-50/70 dark:hover:bg-white/5">
                                 <td className="px-4 py-3">
-                                  <div className="font-semibold text-[#222033] dark:text-white">
+                                  <div className="font-semibold text-[#2A1C19] dark:text-white">
                                     {prof?.displayName || 'Incomplete Profile'}
                                   </div>
-                                  <div className="text-xs text-slate-500">
+                                  <div className="text-xs text-stone-500">
                                     {[prof?.gender, prof?.city, prof?.country]
                                       .filter(Boolean)
                                       .join(' · ') || 'No location'}
                                   </div>
                                 </td>
                                 <td className="px-4 py-3">
-                                  <div className="text-xs text-slate-700 dark:text-slate-200">
+                                  <div className="text-xs text-stone-700 dark:text-stone-200">
                                     {acc.email}
                                   </div>
-                                  <div className="text-[11px] font-mono text-slate-400">{acc.uid}</div>
+                                  <div className="text-[11px] font-mono text-stone-400">{acc.uid}</div>
                                 </td>
                                 <td className="px-4 py-3 text-xs">
-                                  <span className="font-bold uppercase text-[#5B3CC4] dark:text-[#FFB45C]">
+                                  <span className="font-bold uppercase text-[#B43E46] dark:text-[#F4A259]">
                                     {acc.membershipTier}
                                   </span>{' '}
                                   ·{' '}
@@ -1521,7 +1601,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                       className={`px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer ${
                                         acc.suspended
                                           ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                                          : 'bg-rose-50 dark:bg-rose-500/15 text-[#F36B8F]'
+                                          : 'bg-rose-50 dark:bg-rose-500/15 text-[#E86F52]'
                                       }`}
                                     >
                                       {acc.suspended ? 'Unsuspend' : 'Suspend'}
@@ -1539,10 +1619,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               )}
 
               {usersSubTab === 'tickets' && can('manage_support') && (
-                <div className="bg-white dark:bg-[#222033] border border-slate-200 dark:border-white/10 rounded-2xl divide-y divide-slate-100 dark:divide-white/5">
+                <div className="bg-white dark:bg-[#261B18] border border-stone-200 dark:border-white/10 rounded-2xl divide-y divide-stone-100 dark:divide-white/5">
                   {supportTickets.length === 0 ? (
-                    <div className="p-10 text-center text-sm text-slate-500">
-                      <HeartHandshake className="w-6 h-6 mx-auto mb-2 text-slate-400" />
+                    <div className="p-10 text-center text-sm text-stone-500">
+                      <HeartHandshake className="w-6 h-6 mx-auto mb-2 text-stone-400" />
                       No member support tickets submitted yet.
                     </div>
                   ) : (
@@ -1550,25 +1630,25 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       <div key={t.id} className="p-4 flex flex-wrap items-start justify-between gap-4">
                         <div className="space-y-1 max-w-2xl">
                           <div className="flex items-center gap-2 text-xs">
-                            <span className="font-bold uppercase text-[#5B3CC4] dark:text-[#FFB45C]">
+                            <span className="font-bold uppercase text-[#B43E46] dark:text-[#F4A259]">
                               {t.category}
                             </span>
                             <span>·</span>
-                            <span className="font-semibold uppercase text-slate-500">
+                            <span className="font-semibold uppercase text-stone-500">
                               {t.priority} priority
                             </span>
                             <span>·</span>
                             <span className="font-bold uppercase text-emerald-600">{t.status}</span>
                           </div>
-                          <div className="font-bold text-sm text-[#222033] dark:text-white">
+                          <div className="font-bold text-sm text-[#2A1C19] dark:text-white">
                             {t.subject}
                           </div>
-                          <p className="text-xs text-slate-600 dark:text-slate-300">{t.message}</p>
-                          <div className="text-[11px] text-slate-500">
+                          <p className="text-xs text-stone-600 dark:text-stone-300">{t.message}</p>
+                          <div className="text-[11px] text-stone-500">
                             From: {t.userName || t.userEmail} ({t.userEmail})
                           </div>
                           {t.adminReply && (
-                            <div className="mt-2 p-2.5 rounded-lg bg-[#F8F7FC] dark:bg-white/5 text-xs">
+                            <div className="mt-2 p-2.5 rounded-lg bg-[#FBF8F5] dark:bg-white/5 text-xs">
                               <strong>Admin Reply:</strong> {t.adminReply}
                             </div>
                           )}
@@ -1580,7 +1660,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             setReplyText(t.adminReply || '');
                             setReplyStatus(t.status === 'open' ? 'resolved' : t.status);
                           }}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#5B3CC4] text-white text-xs font-semibold cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#B43E46] text-white text-xs font-semibold cursor-pointer"
                         >
                           <MessageSquare className="w-3.5 h-3.5" />
                           Respond
@@ -1595,10 +1675,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <div className="grid lg:grid-cols-12 gap-6">
                   <form
                     onSubmit={handleSendAdminMessage}
-                    className="lg:col-span-5 bg-white dark:bg-[#222033] border border-slate-200 dark:border-white/10 rounded-2xl p-6 space-y-4 h-fit"
+                    className="lg:col-span-5 bg-white dark:bg-[#261B18] border border-stone-200 dark:border-white/10 rounded-2xl p-6 space-y-4 h-fit"
                   >
                     <h2 className="text-sm font-bold flex items-center gap-2">
-                      <Megaphone className="w-4 h-4 text-[#5B3CC4]" />
+                      <Megaphone className="w-4 h-4 text-[#B43E46]" />
                       Send Broadcast or Direct Notice
                     </h2>
                     <div>
@@ -1606,7 +1686,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       <select
                         value={targetUid}
                         onChange={(e) => setTargetUid(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                        className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
                       >
                         <option value="ALL">All Registered Members (Broadcast)</option>
                         {nonAdminAccounts.map((acc) => (
@@ -1621,7 +1701,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       <select
                         value={msgCategory}
                         onChange={(e) => setMsgCategory(e.target.value as AdminMessage['category'])}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                        className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
                       >
                         <option value="announcement">Announcement</option>
                         <option value="direct">Direct Admin Notice</option>
@@ -1636,7 +1716,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         maxLength={140}
                         value={msgTitle}
                         onChange={(e) => setMsgTitle(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                        className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
                       />
                     </div>
                     <div>
@@ -1647,39 +1727,39 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         maxLength={2000}
                         value={msgBody}
                         onChange={(e) => setMsgBody(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                        className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
                       />
                     </div>
                     <button
                       type="submit"
                       disabled={sendingMsg}
-                      className="w-full py-2.5 rounded-xl bg-[#5B3CC4] text-white text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+                      className="w-full py-2.5 rounded-xl bg-[#B43E46] text-white text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
                     >
                       <Send className="w-3.5 h-3.5" />
                       {sendingMsg ? 'Sending...' : 'Send Message'}
                     </button>
                   </form>
 
-                  <div className="lg:col-span-7 bg-white dark:bg-[#222033] border border-slate-200 dark:border-white/10 rounded-2xl p-6 space-y-3">
+                  <div className="lg:col-span-7 bg-white dark:bg-[#261B18] border border-stone-200 dark:border-white/10 rounded-2xl p-6 space-y-3">
                     <h2 className="text-sm font-bold">Sent Notices</h2>
                     <div className="space-y-3 max-h-[480px] overflow-y-auto">
                       {adminMessages.map((m) => (
                         <div
                           key={m.id}
-                          className="p-4 rounded-xl border border-slate-200 dark:border-white/10 flex items-start justify-between gap-3"
+                          className="p-4 rounded-xl border border-stone-200 dark:border-white/10 flex items-start justify-between gap-3"
                         >
                           <div className="space-y-1">
-                            <div className="text-xs font-semibold text-[#5B3CC4] dark:text-[#FFB45C]">
+                            <div className="text-xs font-semibold text-[#B43E46] dark:text-[#F4A259]">
                               {m.targetUid === 'ALL' ? 'Broadcast' : `To: ${m.targetUid}`} ·{' '}
                               {m.category}
                             </div>
                             <div className="font-bold text-sm">{m.title}</div>
-                            <p className="text-xs text-slate-600 dark:text-slate-300">{m.body}</p>
+                            <p className="text-xs text-stone-600 dark:text-stone-300">{m.body}</p>
                           </div>
                           <button
                             type="button"
                             onClick={() => void deleteDoc(doc(db, 'admin_messages', m.id))}
-                            className="p-1.5 text-slate-400 hover:text-[#F36B8F] cursor-pointer"
+                            className="p-1.5 text-stone-400 hover:text-[#E86F52] cursor-pointer"
                             aria-label="Delete message"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -1740,11 +1820,48 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             />
           )}
 
+          {/* SECTION 5B: ADVERTISING & REVENUE */}
+          {section === 'ads' && (
+            <AdminAdsPanel
+              actorUid={adminUid}
+              actorEmail={adminEmail}
+              actorRole={effectiveRoleInfo.roleName}
+              settings={settings}
+            />
+          )}
+
+          {/* SECTION 5C: EMAIL VERIFICATION & CAMPAIGNS */}
+          {section === 'emails' && (
+            <AdminEmailPanel
+              actorUid={adminUid}
+              actorEmail={adminEmail}
+              actorRole={effectiveRoleInfo.roleName}
+            />
+          )}
+
+          {/* SECTION 5D: SEO & ASO STUDIO */}
+          {section === 'seo_aso' && (
+            <AdminSeoPanel
+              actorUid={adminUid}
+              actorEmail={adminEmail}
+              actorRole={effectiveRoleInfo.roleName}
+            />
+          )}
+
+          {/* SECTION 5E: APP RELEASES & DOWNLOAD MANAGEMENT */}
+          {section === 'releases' && (
+            <AdminReleasesPanel
+              actorUid={adminUid}
+              actorEmail={adminEmail}
+              actorRole={effectiveRoleInfo.roleName}
+            />
+          )}
+
           {/* SECTION 6: MODERATION QUEUE */}
           {section === 'moderation' && (
-            <div className="bg-white dark:bg-[#222033] border border-slate-200 dark:border-white/10 rounded-2xl divide-y divide-slate-100 dark:divide-white/5">
+            <div className="bg-white dark:bg-[#261B18] border border-stone-200 dark:border-white/10 rounded-2xl divide-y divide-stone-100 dark:divide-white/5">
               {reports.length === 0 ? (
-                <div className="p-10 text-center text-sm text-slate-500">
+                <div className="p-10 text-center text-sm text-stone-500">
                   No safety or abuse reports submitted.
                 </div>
               ) : (
@@ -1754,15 +1871,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     className="p-4 flex flex-wrap items-center justify-between gap-4"
                   >
                     <div className="space-y-1">
-                      <div className="font-bold text-sm text-[#222033] dark:text-white">
+                      <div className="font-bold text-sm text-[#2A1C19] dark:text-white">
                         {rep.reason}
                       </div>
-                      <div className="text-xs text-slate-500">
+                      <div className="text-xs text-stone-500">
                         Reported: {profilesById[rep.reportedUid]?.displayName || rep.reportedUid} ·
                         Reporter: {rep.reporterId}
                       </div>
                       {rep.details && (
-                        <p className="text-xs text-slate-600 dark:text-slate-300">{rep.details}</p>
+                        <p className="text-xs text-stone-600 dark:text-stone-300">{rep.details}</p>
                       )}
                     </div>
                     <div className="flex items-center gap-2">
@@ -1784,7 +1901,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                   },
                                 })
                               }
-                              className="px-3 py-1.5 rounded-lg bg-[#F36B8F] text-white text-xs font-semibold cursor-pointer"
+                              className="px-3 py-1.5 rounded-lg bg-[#E86F52] text-white text-xs font-semibold cursor-pointer"
                             >
                               Suspend & Resolve
                             </button>
@@ -1799,13 +1916,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           <button
                             type="button"
                             onClick={() => handleReportDecision(rep, 'dismissed')}
-                            className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-white/15 text-xs font-semibold cursor-pointer"
+                            className="px-3 py-1.5 rounded-lg border border-stone-300 dark:border-white/15 text-xs font-semibold cursor-pointer"
                           >
                             Dismiss
                           </button>
                         </>
                       ) : (
-                        <span className="text-xs font-bold uppercase text-slate-500">
+                        <span className="text-xs font-bold uppercase text-stone-500">
                           {rep.status}
                         </span>
                       )}
@@ -1853,28 +1970,28 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
           <form
             onSubmit={handleSaveTicketReply}
-            className="bg-white dark:bg-[#222033] border border-slate-200 dark:border-white/10 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4"
+            className="bg-white dark:bg-[#261B18] border border-stone-200 dark:border-white/10 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold">Respond to Support Ticket</h3>
               <button
                 type="button"
                 onClick={() => setReplyTicket(null)}
-                className="p-1.5 rounded-lg text-slate-400 cursor-pointer"
+                className="p-1.5 rounded-lg text-stone-400 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="p-3 rounded-xl bg-[#F8F7FC] dark:bg-white/5 text-xs space-y-1">
+            <div className="p-3 rounded-xl bg-[#FBF8F5] dark:bg-white/5 text-xs space-y-1">
               <div className="font-bold">{replyTicket.subject}</div>
-              <div className="text-slate-600 dark:text-slate-300">{replyTicket.message}</div>
+              <div className="text-stone-600 dark:text-stone-300">{replyTicket.message}</div>
             </div>
             <div>
               <label className="block text-xs font-semibold mb-1">Status</label>
               <select
                 value={replyStatus}
                 onChange={(e) => setReplyStatus(e.target.value as SupportTicket['status'])}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
               >
                 <option value="open">Open</option>
                 <option value="in_progress">In Progress</option>
@@ -1889,20 +2006,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 required
                 value={replyText}
                 onChange={(e) => setReplyText(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-[#161422] text-sm"
+                className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
               />
             </div>
             <div className="flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setReplyTicket(null)}
-                className="px-4 py-2 rounded-xl border border-slate-300 dark:border-white/15 text-xs font-semibold cursor-pointer"
+                className="px-4 py-2 rounded-xl border border-stone-300 dark:border-white/15 text-xs font-semibold cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 rounded-xl bg-[#5B3CC4] text-white text-xs font-semibold cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-[#B43E46] text-white text-xs font-semibold cursor-pointer"
               >
                 Save Reply & Notify Member
               </button>
