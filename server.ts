@@ -2175,6 +2175,281 @@ app.get('/api/releases/stats', (_req, res) => {
   res.json({ stats: readReleaseStats() });
 });
 
+app.post('/api/releases/hit/:platform', (req, res) => {
+  const platform = String(req.params.platform || '').replace(/[^a-z0-9_]/gi, '').slice(0, 40);
+  if (!platform) {
+    return res.status(400).json({ error: 'Invalid platform key.' });
+  }
+  const stats = readReleaseStats();
+  stats[platform] = (stats[platform] || 0) + 1;
+  writeReleaseStats(stats);
+  return res.json({ ok: true, platform, count: stats[platform] });
+});
+
+function crc32(buf: Buffer): number {
+  let crc = 0xffffffff;
+  for (let i = 0; i < buf.length; i++) {
+    crc ^= buf[i];
+    for (let j = 0; j < 8; j++) {
+      crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+    }
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function buildZipArchive(
+  entries: Array<{ name: string; content: string | Buffer; executable?: boolean }>
+): Buffer {
+  const localParts: Buffer[] = [];
+  const centralParts: Buffer[] = [];
+  let offset = 0;
+
+  for (const entry of entries) {
+    const nameBuf = Buffer.from(entry.name, 'utf-8');
+    const dataBuf = Buffer.isBuffer(entry.content)
+      ? entry.content
+      : Buffer.from(entry.content, 'utf-8');
+    const checksum = crc32(dataBuf);
+
+    const local = Buffer.alloc(30 + nameBuf.length);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(20, 4);
+    local.writeUInt16LE(0x0800, 6); // UTF-8 flag
+    local.writeUInt16LE(0, 8); // store
+    local.writeUInt16LE(0, 10);
+    local.writeUInt16LE(0, 12);
+    local.writeUInt32LE(checksum, 14);
+    local.writeUInt32LE(dataBuf.length, 18);
+    local.writeUInt32LE(dataBuf.length, 22);
+    local.writeUInt16LE(nameBuf.length, 26);
+    local.writeUInt16LE(0, 28);
+    nameBuf.copy(local, 30);
+
+    localParts.push(local, dataBuf);
+
+    const mode = entry.executable ? 0o100755 : 0o100644;
+    const central = Buffer.alloc(46 + nameBuf.length);
+    central.writeUInt32LE(0x02014b50, 0);
+    central.writeUInt16LE((3 << 8) | 20, 4);
+    central.writeUInt16LE(20, 6);
+    central.writeUInt16LE(0x0800, 8);
+    central.writeUInt16LE(0, 10);
+    central.writeUInt16LE(0, 12);
+    central.writeUInt16LE(0, 14);
+    central.writeUInt32LE(checksum, 16);
+    central.writeUInt32LE(dataBuf.length, 20);
+    central.writeUInt32LE(dataBuf.length, 24);
+    central.writeUInt16LE(nameBuf.length, 28);
+    central.writeUInt16LE(0, 30);
+    central.writeUInt16LE(0, 32);
+    central.writeUInt16LE(0, 34);
+    central.writeUInt16LE(0, 36);
+    central.writeUInt32LE(((mode & 0xffff) << 16) >>> 0, 38);
+    central.writeUInt32LE(offset, 42);
+    nameBuf.copy(central, 46);
+
+    centralParts.push(central);
+    offset += local.length + dataBuf.length;
+  }
+
+  const centralDir = Buffer.concat(centralParts);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0);
+  eocd.writeUInt16LE(0, 4);
+  eocd.writeUInt16LE(0, 6);
+  eocd.writeUInt16LE(entries.length, 8);
+  eocd.writeUInt16LE(entries.length, 10);
+  eocd.writeUInt32LE(centralDir.length, 12);
+  eocd.writeUInt32LE(offset, 16);
+  eocd.writeUInt16LE(0, 20);
+
+  return Buffer.concat([...localParts, centralDir, eocd]);
+}
+
+app.get('/api/releases/launcher/:platform', (req, res) => {
+  const platform = String(req.params.platform || 'web_app').toLowerCase();
+  const origin = getPublicOrigin(req);
+  const launchUrl = `${origin}/?source=installed-app`;
+
+  const stats = readReleaseStats();
+  stats[platform] = (stats[platform] || 0) + 1;
+  writeReleaseStats(stats);
+
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+
+  if (platform === 'windows_exe' || platform === 'windows_msix') {
+    const cmdScript = [
+      '@echo off',
+      'title COTTAGE App Launcher',
+      `set "COTTAGE_URL=${launchUrl}"`,
+      'echo Launching COTTAGE in standalone app mode...',
+      'if exist "%ProgramFiles(x86)%\\Microsoft\\Edge\\Application\\msedge.exe" (',
+      '  start "" "%ProgramFiles(x86)%\\Microsoft\\Edge\\Application\\msedge.exe" --app=%COTTAGE_URL%',
+      '  exit /b 0',
+      ')',
+      'if exist "%ProgramFiles%\\Microsoft\\Edge\\Application\\msedge.exe" (',
+      '  start "" "%ProgramFiles%\\Microsoft\\Edge\\Application\\msedge.exe" --app=%COTTAGE_URL%',
+      '  exit /b 0',
+      ')',
+      'if exist "%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe" (',
+      '  start "" "%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe" --app=%COTTAGE_URL%',
+      '  exit /b 0',
+      ')',
+      'if exist "%LocalAppData%\\Google\\Chrome\\Application\\chrome.exe" (',
+      '  start "" "%LocalAppData%\\Google\\Chrome\\Application\\chrome.exe" --app=%COTTAGE_URL%',
+      '  exit /b 0',
+      ')',
+      'start "" "%COTTAGE_URL%"',
+      '',
+    ].join('\r\n');
+
+    const urlShortcut = [
+      '[InternetShortcut]',
+      `URL=${launchUrl}`,
+      `IconFile=${origin}/favicon-32x32.png`,
+      'IconIndex=0',
+      '',
+    ].join('\r\n');
+
+    const readme = [
+      'COTTAGE Desktop App Package (Windows)',
+      '====================================',
+      '',
+      `Official App URL: ${origin}`,
+      '',
+      'How to launch COTTAGE as a standalone desktop app:',
+      '1. Extract this ZIP folder.',
+      '2. Double-click "Install-COTTAGE-App.cmd" to open COTTAGE in standalone window mode,',
+      '   or copy "COTTAGE.url" to your Desktop.',
+      '3. In Microsoft Edge or Google Chrome, click the Install icon in the address bar',
+      '   to pin COTTAGE permanently to the Start Menu & Taskbar.',
+      '',
+    ].join('\r\n');
+
+    const zip = buildZipArchive([
+      { name: 'Install-COTTAGE-App.cmd', content: cmdScript, executable: true },
+      { name: 'COTTAGE.url', content: urlShortcut },
+      { name: 'README.txt', content: readme },
+    ]);
+
+    res.type('application/zip');
+    res.setHeader('Content-Disposition', 'attachment; filename="COTTAGE-Windows-App.zip"');
+    return res.send(zip);
+  }
+
+  if (platform === 'macos_dmg_arm' || platform === 'macos_dmg_intel') {
+    const commandScript = [
+      '#!/bin/bash',
+      `URL="${launchUrl}"`,
+      'if [ -d "/Applications/Google Chrome.app" ]; then',
+      '  open -na "Google Chrome" --args --app="$URL"',
+      'elif [ -d "/Applications/Microsoft Edge.app" ]; then',
+      '  open -na "Microsoft Edge" --args --app="$URL"',
+      'else',
+      '  open "$URL"',
+      'fi',
+      '',
+    ].join('\n');
+
+    const readme = [
+      'COTTAGE Desktop App Package (macOS)',
+      '==================================',
+      '',
+      `Official App URL: ${origin}`,
+      '',
+      'How to launch COTTAGE as a standalone Mac app:',
+      '1. Extract this ZIP archive.',
+      '2. Double-click "Open COTTAGE App.command" (if prompted, Right-click -> Open).',
+      '3. Or open the URL above in Safari (macOS Sonoma+) and choose File -> Add to Dock.',
+      '',
+    ].join('\n');
+
+    const zip = buildZipArchive([
+      { name: 'Open COTTAGE App.command', content: commandScript, executable: true },
+      { name: 'README.txt', content: readme },
+    ]);
+
+    res.type('application/zip');
+    res.setHeader('Content-Disposition', 'attachment; filename="COTTAGE-macOS-App.zip"');
+    return res.send(zip);
+  }
+
+  if (platform === 'linux_appimage' || platform === 'linux_deb' || platform === 'linux_rpm') {
+    const desktopEntry = [
+      '[Desktop Entry]',
+      'Version=1.0',
+      'Type=Application',
+      'Name=COTTAGE',
+      'Comment=International Dating & Social Network',
+      `Exec=xdg-open ${launchUrl}`,
+      'Terminal=false',
+      'Categories=Network;Chat;',
+      '',
+    ].join('\n');
+
+    const installSh = [
+      '#!/usr/bin/env bash',
+      'set -e',
+      'mkdir -p "$HOME/.local/share/applications"',
+      'cp "$(dirname "$0")/cottage.desktop" "$HOME/.local/share/applications/cottage.desktop"',
+      'chmod +x "$HOME/.local/share/applications/cottage.desktop"',
+      'echo "COTTAGE installed to your application menu."',
+      `if command -v google-chrome >/dev/null 2>&1; then nohup google-chrome --app="${launchUrl}" >/dev/null 2>&1 &`,
+      `elif command -v chromium >/dev/null 2>&1; then nohup chromium --app="${launchUrl}" >/dev/null 2>&1 &`,
+      `else xdg-open "${launchUrl}"; fi`,
+      '',
+    ].join('\n');
+
+    const readme = [
+      'COTTAGE Desktop App Package (Linux)',
+      '===================================',
+      `Official App URL: ${origin}`,
+      '',
+      'Run ./install-cottage.sh after extracting to add COTTAGE to your desktop launcher.',
+      '',
+    ].join('\n');
+
+    const zip = buildZipArchive([
+      { name: 'cottage.desktop', content: desktopEntry, executable: true },
+      { name: 'install-cottage.sh', content: installSh, executable: true },
+      { name: 'README.txt', content: readme },
+    ]);
+
+    res.type('application/zip');
+    res.setHeader('Content-Disposition', 'attachment; filename="COTTAGE-Linux-App.zip"');
+    return res.send(zip);
+  }
+
+  // Universal standalone launcher HTML (Android, Chromebook, Web)
+  const htmlLauncher = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Launch COTTAGE App</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #FBF8F5; color: #2A1C19; display: flex; min-height: 100vh; align-items: center; justify-content: center; margin: 0; padding: 24px; }
+    .card { max-width: 420px; width: 100%; background: #fff; border: 1px solid #e7e5e4; border-radius: 24px; padding: 32px; text-align: center; box-shadow: 0 10px 30px rgba(42,28,25,0.08); }
+    h1 { margin: 0 0 8px; font-size: 24px; }
+    p { margin: 0 0 24px; color: #57534e; font-size: 14px; line-height: 1.5; }
+    a.btn { display: inline-block; width: 100%; box-sizing: border-box; padding: 14px 20px; border-radius: 14px; background: #B43E46; color: #fff; font-weight: 700; text-decoration: none; font-size: 15px; }
+  </style>
+  <meta http-equiv="refresh" content="1;url=${launchUrl}" />
+</head>
+<body>
+  <div class="card">
+    <h1>COTTAGE App</h1>
+    <p>Opening COTTAGE in app mode. On mobile or Chrome, tap "Install App" or "Add to Home Screen" once open.</p>
+    <a class="btn" href="${launchUrl}">Open COTTAGE Now</a>
+  </div>
+</body>
+</html>`;
+
+  res.type('text/html');
+  res.setHeader('Content-Disposition', 'attachment; filename="COTTAGE-App-Launcher.html"');
+  return res.send(htmlLauncher);
+});
+
 app.get('/api/qr', async (req, res) => {
   try {
     const origin = getPublicOrigin(req);

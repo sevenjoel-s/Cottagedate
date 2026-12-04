@@ -8,14 +8,16 @@ import {
   Laptop,
   Monitor,
   QrCode,
+  Share,
   Share2,
   ShieldCheck,
   Smartphone,
   Tablet,
+  X,
 } from 'lucide-react';
 import { AppPlatformKey, AppRelease, AppSettings } from '../types';
 import { STARTER_APP_RELEASES } from '../utils/adminDefaults';
-import { usePWAInstall } from '../hooks/usePWAInstall';
+import { DetectedOS, usePWAInstall } from '../hooks/usePWAInstall';
 
 interface DownloadCenterPageProps {
   releases: AppRelease[];
@@ -30,6 +32,21 @@ function formatBytes(bytes: number): string {
   return `${Math.round(bytes / 1024)} KB`;
 }
 
+function getDefaultLauncherPlatformForOS(os: DetectedOS): AppPlatformKey {
+  switch (os) {
+    case 'windows':
+      return 'windows_exe';
+    case 'macos':
+      return 'macos_dmg_arm';
+    case 'linux':
+      return 'linux_appimage';
+    case 'android':
+      return 'android_apk';
+    default:
+      return 'chromebook_pwa';
+  }
+}
+
 export const DownloadCenterPage: React.FC<DownloadCenterPageProps> = ({
   releases,
   settings,
@@ -38,17 +55,53 @@ export const DownloadCenterPage: React.FC<DownloadCenterPageProps> = ({
   const { canPrompt, isInstalled, env, promptInstall } = usePWAInstall();
   const [copied, setCopied] = useState(false);
   const [installFeedback, setInstallFeedback] = useState('');
+  const [showIosGuide, setShowIosGuide] = useState(false);
   const [downloadStats, setDownloadStats] = useState<Record<string, number>>({});
   const [activeTab, setActiveTab] = useState<'all' | 'mobile' | 'desktop' | 'web'>('all');
 
-  useEffect(() => {
+  const isInIframe = useMemo(() => {
+    try {
+      return typeof window !== 'undefined' && window.self !== window.top;
+    } catch {
+      return true;
+    }
+  }, []);
+
+  const refreshStats = () => {
     fetch('/api/releases/stats')
       .then((r) => (r.ok ? r.json() : { stats: {} }))
       .then((d: { stats?: Record<string, number> }) => {
         if (d.stats) setDownloadStats(d.stats);
       })
       .catch(() => {});
+  };
+
+  useEffect(() => {
+    refreshStats();
   }, []);
+
+  const recordPlatformHit = (platformKey: string) => {
+    fetch(`/api/releases/hit/${encodeURIComponent(platformKey)}`, { method: 'POST' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { count?: number } | null) => {
+        if (d && typeof d.count === 'number') {
+          setDownloadStats((prev) => ({ ...prev, [platformKey]: d.count! }));
+        }
+      })
+      .catch(() => {});
+  };
+
+  const triggerLauncherDownload = (platformKey: string, label: string) => {
+    const url = `/api/releases/launcher/${encodeURIComponent(platformKey)}`;
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.rel = 'noopener';
+    document.body.appendChild(anchor);
+    anchor.click();
+    document.body.removeChild(anchor);
+    setInstallFeedback(`Downloading ${label} package...`);
+    window.setTimeout(refreshStats, 600);
+  };
 
   const effectiveReleases = useMemo(() => {
     const base =
@@ -101,22 +154,28 @@ export const DownloadCenterPage: React.FC<DownloadCenterPageProps> = ({
   const handleTriggerPWAInstall = async () => {
     if (canPrompt) {
       const outcome = await promptInstall();
-      setInstallFeedback(
-        outcome === 'accepted'
-          ? 'COTTAGE was installed on your device!'
-          : 'You can install anytime from your browser menu.'
-      );
+      if (outcome === 'accepted') {
+        recordPlatformHit('chromebook_pwa');
+        setInstallFeedback('COTTAGE was installed on your device!');
+      } else {
+        setInstallFeedback('Installation dismissed. You can install anytime from here.');
+      }
       return;
     }
     if (env.os === 'ios') {
-      setInstallFeedback(
-        'On iPhone & iPad: tap Share in Safari, then choose "Add to Home Screen".'
-      );
-    } else {
-      setInstallFeedback(
-        'Open browser menu (⋮ or address bar Install icon) and choose "Install COTTAGE".'
-      );
+      setShowIosGuide(true);
+      return;
     }
+
+    const osPlatform = getDefaultLauncherPlatformForOS(env.os);
+    const matchingRelease = byPlatform.get(osPlatform);
+    if (matchingRelease?.downloadUrl?.trim()) {
+      recordPlatformHit(osPlatform);
+      window.location.assign(matchingRelease.downloadUrl);
+      setInstallFeedback(`Starting ${matchingRelease.platformLabel} download...`);
+      return;
+    }
+    triggerLauncherDownload(osPlatform, `COTTAGE (${env.osLabel})`);
   };
 
   const recommendedPlatforms = useMemo(() => {
@@ -124,7 +183,7 @@ export const DownloadCenterPage: React.FC<DownloadCenterPageProps> = ({
       case 'ios':
         return ['ios_appstore', 'ios_testflight'] as AppPlatformKey[];
       case 'android':
-        return ['android_play', 'android_apk'] as AppPlatformKey[];
+        return ['android_apk', 'android_play'] as AppPlatformKey[];
       case 'windows':
         return ['windows_exe', 'windows_msix'] as AppPlatformKey[];
       case 'macos':
@@ -142,40 +201,125 @@ export const DownloadCenterPage: React.FC<DownloadCenterPageProps> = ({
     const externalUrl = rel.storeUrl && rel.storeUrl.trim();
     const targetUrl = directUrl || externalUrl;
     const isPwa = rel.platform === 'chromebook_pwa';
+    const isIOSPlatform = rel.platform === 'ios_appstore' || rel.platform === 'ios_testflight';
 
     if (isPwa) {
       return (
+        <div className="flex flex-col sm:flex-row gap-2">
+          <button
+            type="button"
+            onClick={handleTriggerPWAInstall}
+            className="flex-1 py-2.5 px-4 rounded-xl bg-[#B43E46] text-white text-xs font-bold hover:bg-[#963138] inline-flex items-center justify-center gap-2 cursor-pointer touch-target"
+          >
+            <Download className="w-4 h-4" />
+            {isInstalled
+              ? 'Installed on This Device'
+              : canPrompt
+              ? 'Install Web App Now'
+              : 'Download App Launcher'}
+          </button>
+          {isInIframe && !canPrompt && (
+            <a
+              href="/download"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="py-2.5 px-3.5 rounded-xl border border-[#B43E46]/30 bg-white dark:bg-stone-800 text-[#B43E46] dark:text-[#F4A259] text-xs font-bold hover:bg-stone-50 inline-flex items-center justify-center gap-1.5"
+            >
+              <ExternalLink className="w-3.5 h-3.5" />
+              Standalone Tab
+            </a>
+          )}
+        </div>
+      );
+    }
+
+    if (targetUrl) {
+      const isExternal = /^https?:\/\//i.test(targetUrl);
+      return (
+        <a
+          href={targetUrl}
+          target={isExternal ? '_blank' : undefined}
+          rel={isExternal ? 'noopener noreferrer' : undefined}
+          download={!isExternal ? rel.fileName || true : undefined}
+          onClick={() => recordPlatformHit(rel.platform)}
+          className="w-full py-2.5 px-4 rounded-xl bg-[#B43E46] text-white text-xs font-bold hover:bg-[#963138] inline-flex items-center justify-center gap-2 touch-target"
+        >
+          {isExternal ? <ExternalLink className="w-4 h-4" /> : <Download className="w-4 h-4" />}
+          {isExternal && !directUrl ? `Open ${rel.platformLabel}` : `Download ${rel.version}`}
+        </a>
+      );
+    }
+
+    if (isIOSPlatform) {
+      return (
         <button
           type="button"
-          onClick={handleTriggerPWAInstall}
+          onClick={() => setShowIosGuide(true)}
           className="w-full py-2.5 px-4 rounded-xl bg-[#B43E46] text-white text-xs font-bold hover:bg-[#963138] inline-flex items-center justify-center gap-2 cursor-pointer touch-target"
         >
-          <Download className="w-4 h-4" />
-          {isInstalled ? 'Installed on This Device' : canPrompt ? 'Install Web App Now' : 'Install Instructions'}
+          <Smartphone className="w-4 h-4" />
+          Install on iPhone / iPad
         </button>
       );
     }
 
-    if (!targetUrl) {
+    if (rel.platform === 'android_play') {
       return (
-        <span className="inline-flex w-full items-center justify-center py-2.5 px-4 rounded-xl bg-stone-100 dark:bg-stone-800 text-stone-500 dark:text-stone-400 text-xs font-semibold border border-stone-200 dark:border-stone-700">
-          Coming Soon — Awaiting Admin Release Upload
-        </span>
+        <div className="flex flex-col sm:flex-row gap-2">
+          {canPrompt ? (
+            <button
+              type="button"
+              onClick={handleTriggerPWAInstall}
+              className="flex-1 py-2.5 px-4 rounded-xl bg-[#B43E46] text-white text-xs font-bold hover:bg-[#963138] inline-flex items-center justify-center gap-2 cursor-pointer touch-target"
+            >
+              <Download className="w-4 h-4" />
+              Install Android WebAPK
+            </button>
+          ) : (
+            <a
+              href="/api/releases/launcher/android_apk"
+              download="COTTAGE-App-Launcher.html"
+              onClick={() => window.setTimeout(refreshStats, 600)}
+              className="flex-1 py-2.5 px-4 rounded-xl bg-[#B43E46] text-white text-xs font-bold hover:bg-[#963138] inline-flex items-center justify-center gap-2 touch-target"
+            >
+              <Download className="w-4 h-4" />
+              Download Android Launcher
+            </a>
+          )}
+        </div>
       );
     }
 
-    const isExternal = /^https?:\/\//i.test(targetUrl);
+    const downloadButtonLabel =
+      rel.platform === 'android_apk'
+        ? 'Download Android App Launcher'
+        : `Download ${rel.platformLabel} Launcher`;
+
     return (
-      <a
-        href={targetUrl}
-        target={isExternal ? '_blank' : undefined}
-        rel={isExternal ? 'noopener noreferrer' : undefined}
-        download={!isExternal ? rel.fileName || true : undefined}
-        className="w-full py-2.5 px-4 rounded-xl bg-[#B43E46] text-white text-xs font-bold hover:bg-[#963138] inline-flex items-center justify-center gap-2 touch-target"
-      >
-        {isExternal ? <ExternalLink className="w-4 h-4" /> : <Download className="w-4 h-4" />}
-        Download {rel.version}
-      </a>
+      <div className="space-y-2">
+        <a
+          href={`/api/releases/launcher/${encodeURIComponent(rel.platform)}`}
+          download
+          onClick={() => {
+            setInstallFeedback(`Downloading ${rel.platformLabel} app package...`);
+            window.setTimeout(refreshStats, 600);
+          }}
+          className="w-full py-2.5 px-4 rounded-xl bg-[#B43E46] text-white text-xs font-bold hover:bg-[#963138] inline-flex items-center justify-center gap-2 touch-target"
+        >
+          <Download className="w-4 h-4" />
+          {downloadButtonLabel}
+        </a>
+        {rel.platform === 'android_apk' && canPrompt && (
+          <button
+            type="button"
+            onClick={handleTriggerPWAInstall}
+            className="w-full py-2 px-3 rounded-xl border border-[#B43E46]/30 bg-white dark:bg-stone-800 text-[#B43E46] dark:text-[#F4A259] text-xs font-semibold hover:bg-stone-50 inline-flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            <Smartphone className="w-3.5 h-3.5" />
+            Or 1-Tap Native Android WebAPK Install
+          </button>
+        )}
+      </div>
     );
   };
 
@@ -190,9 +334,9 @@ export const DownloadCenterPage: React.FC<DownloadCenterPageProps> = ({
     {
       key: 'mobile',
       title: 'Android Mobile & Tablet',
-      subtitle: 'Official Play Store listing or direct signed APK binary.',
+      subtitle: 'Official Play Store listing, direct APK, or 1-tap Android app install.',
       icon: <Smartphone className="w-5 h-5 text-[#B43E46]" />,
-      platforms: ['android_play', 'android_apk'],
+      platforms: ['android_apk', 'android_play'],
     },
     {
       key: 'mobile',
@@ -201,12 +345,12 @@ export const DownloadCenterPage: React.FC<DownloadCenterPageProps> = ({
       icon: <Tablet className="w-5 h-5 text-[#E86F52]" />,
       platforms: ['ios_appstore', 'ios_testflight'],
       extraNote:
-        'iPhone & iPad never use APK files. Tap Share → Add to Home Screen in Safari anytime for instant fullscreen app mode.',
+        'iPhone & iPad never use APK files. Tap "Install on iPhone / iPad" below or Share → Add to Home Screen in Safari for fullscreen app mode.',
     },
     {
       key: 'desktop',
       title: 'Windows Desktop',
-      subtitle: 'Windows 10 & Windows 11 installers plus Desktop PWA.',
+      subtitle: 'Windows 10 & Windows 11 app package plus Desktop PWA.',
       icon: <Monitor className="w-5 h-5 text-[#B43E46]" />,
       platforms: ['windows_exe', 'windows_msix'],
     },
@@ -220,7 +364,7 @@ export const DownloadCenterPage: React.FC<DownloadCenterPageProps> = ({
     {
       key: 'desktop',
       title: 'Linux Desktop',
-      subtitle: 'AppImage, Debian/Ubuntu (.deb), and Fedora/RHEL (.rpm).',
+      subtitle: 'Desktop launcher package, AppImage, Debian/Ubuntu (.deb), and Fedora/RHEL (.rpm).',
       icon: <Monitor className="w-5 h-5 text-emerald-600" />,
       platforms: ['linux_appimage', 'linux_deb', 'linux_rpm'],
     },
@@ -234,6 +378,7 @@ export const DownloadCenterPage: React.FC<DownloadCenterPageProps> = ({
   ];
 
   const visibleGroups = groups.filter((g) => activeTab === 'all' || g.key === activeTab);
+  const detectedLauncherPlatform = getDefaultLauncherPlatformForOS(env.os);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-10">
@@ -245,12 +390,12 @@ export const DownloadCenterPage: React.FC<DownloadCenterPageProps> = ({
             Official COTTAGE Multi-Device Download Center
           </div>
           <h1 className="text-2xl sm:text-4xl font-extrabold text-[#2A1C19] dark:text-white tracking-tight">
-            Use COTTAGE seamlessly on every screen
+            Download &amp; install COTTAGE on every screen
           </h1>
           <p className="text-sm sm:text-base text-stone-600 dark:text-stone-300 leading-relaxed">
             Detected device: <strong className="text-[#2A1C19] dark:text-white">{env.osLabel}</strong> · Browser:{' '}
             <strong className="text-[#2A1C19] dark:text-white">{env.browserLabel}</strong>. Install the
-            instant Progressive Web App now or grab verified native builds below.
+            COTTAGE Progressive Web App directly or download the real app launcher package for your device below.
           </p>
 
           <div className="flex flex-wrap gap-3 pt-1">
@@ -262,17 +407,45 @@ export const DownloadCenterPage: React.FC<DownloadCenterPageProps> = ({
               <Download className="w-4 h-4" />
               {isInstalled
                 ? 'App Installed'
+                : canPrompt
+                ? 'Install COTTAGE App Now'
                 : env.os === 'ios'
-                ? 'How to Install on iPhone / iPad'
-                : 'Install COTTAGE App Now'}
+                ? 'Install on iPhone / iPad'
+                : `Download COTTAGE for ${env.osLabel}`}
             </button>
+
+            {isInIframe && !canPrompt && env.os !== 'ios' && (
+              <a
+                href="/download"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-4 py-3 rounded-xl border border-[#B43E46]/30 bg-[#FBF8F5] text-sm font-bold text-[#B43E46] hover:bg-rose-50 inline-flex items-center gap-2 touch-target"
+              >
+                <ExternalLink className="w-4 h-4" />
+                Open Browser Install Tab
+              </a>
+            )}
+
+            <a
+              href={`/api/releases/launcher/${encodeURIComponent(detectedLauncherPlatform)}`}
+              download
+              onClick={() => {
+                setInstallFeedback(`Downloading COTTAGE package for ${env.osLabel}...`);
+                window.setTimeout(refreshStats, 600);
+              }}
+              className="px-4 py-3 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-sm font-semibold text-stone-700 dark:text-stone-200 hover:bg-stone-50 inline-flex items-center gap-2 touch-target"
+            >
+              <Download className="w-4 h-4" />
+              Direct Package
+            </a>
+
             <button
               type="button"
               onClick={handleCopyLink}
               className="px-4 py-3 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-sm font-semibold text-stone-700 dark:text-stone-200 hover:bg-stone-50 inline-flex items-center gap-2 cursor-pointer touch-target"
             >
               {copied ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
-              {copied ? 'Link Copied' : 'Copy Download Link'}
+              {copied ? 'Link Copied' : 'Copy Link'}
             </button>
             <button
               type="button"
@@ -418,7 +591,9 @@ export const DownloadCenterPage: React.FC<DownloadCenterPageProps> = ({
                 const rel = byPlatform.get(pk);
                 if (!rel) return null;
                 const hits =
-                  (rel.fileName ? downloadStats[rel.fileName] || 0 : 0) + (rel.downloadsCount || 0);
+                  (rel.fileName ? downloadStats[rel.fileName] || 0 : 0) +
+                  (downloadStats[rel.platform] || 0) +
+                  (rel.downloadsCount || 0);
                 return (
                   <div
                     key={rel.id}
@@ -460,6 +635,51 @@ export const DownloadCenterPage: React.FC<DownloadCenterPageProps> = ({
           </div>
         ))}
       </div>
+
+      {/* iPhone / iPad Safari Home Screen Install Guide Modal */}
+      {showIosGuide && (
+        <div
+          className="fixed inset-0 z-50 bg-[#1A1210]/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setShowIosGuide(false)}
+        >
+          <div
+            className="max-w-sm w-full bg-white dark:bg-[#261B18] rounded-3xl p-6 border border-[#B43E46]/15 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold text-base text-[#2A1C19] dark:text-white">
+                Install COTTAGE on iPhone / iPad
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowIosGuide(false)}
+                className="p-2 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer"
+                aria-label="Close iOS install guide"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <ol className="text-sm text-stone-600 dark:text-stone-300 space-y-2.5 list-decimal pl-4">
+              <li>
+                Open this page in <strong>Safari</strong> on your iPhone or iPad.
+              </li>
+              <li className="flex items-center gap-1.5 flex-wrap">
+                Tap the <Share className="w-4 h-4 text-[#B43E46] inline" /> <strong>Share</strong> button in Safari.
+              </li>
+              <li>
+                Scroll down and tap <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.
+              </li>
+            </ol>
+            <button
+              type="button"
+              onClick={() => setShowIosGuide(false)}
+              className="w-full py-2.5 rounded-xl bg-[#B43E46] text-white text-sm font-bold hover:bg-[#963138] cursor-pointer"
+            >
+              Got It
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

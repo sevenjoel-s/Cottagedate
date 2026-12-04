@@ -16,6 +16,7 @@ import {
 import {
   Bell,
   Download,
+  LayoutDashboard,
   LogOut,
   Megaphone,
   Menu,
@@ -566,18 +567,6 @@ function MainApp() {
           const data = snap.data() as PrivateAccount;
           setAccount(data);
           if (data.preferredLanguage) setUiLang(data.preferredLanguage);
-
-          if (
-            data.role !== 'admin' &&
-            data.profileCompleted &&
-            data.emailVerified !== false &&
-            data.paymentStatus !== 'paid' &&
-            settings.requirePaymentAfterVerify &&
-            !shownVerifyPopupRef.current
-          ) {
-            shownVerifyPopupRef.current = true;
-            setPayModalState({ open: true, reason: 'verified' });
-          }
         }
       },
       (err) => handleFirestoreError(err, OperationType.GET, `accounts/${uid}`)
@@ -702,6 +691,7 @@ function MainApp() {
       (err) => handleFirestoreError(err, OperationType.LIST, 'blocks')
     );
 
+    let unsubAdminMsgsFallback: (() => void) | null = null;
     const unsubAdminMsgs = onSnapshot(
       query(
         collection(db, 'admin_messages'),
@@ -716,9 +706,13 @@ function MainApp() {
           collection(db, 'admin_messages'),
           where('targetUid', '==', 'ALL')
         );
-        onSnapshot(qSimple, (s) => {
-          setAdminMessages(s.docs.map((d) => d.data() as AdminMessage));
-        });
+        unsubAdminMsgsFallback = onSnapshot(
+          qSimple,
+          (s) => {
+            setAdminMessages(s.docs.map((d) => d.data() as AdminMessage));
+          },
+          () => {}
+        );
       }
     );
 
@@ -759,10 +753,26 @@ function MainApp() {
       unsubFavs();
       unsubBlocks();
       unsubAdminMsgs();
+      if (unsubAdminMsgsFallback) unsubAdminMsgsFallback();
       unsubCalls();
       unsubUserFiles();
     };
-  }, [authReady, firebaseUser?.uid, settings.requirePaymentAfterVerify]);
+  }, [authReady, firebaseUser?.uid]);
+
+  useEffect(() => {
+    if (
+      account &&
+      account.role !== 'admin' &&
+      account.profileCompleted &&
+      account.emailVerified !== false &&
+      account.paymentStatus !== 'paid' &&
+      settings.requirePaymentAfterVerify &&
+      !shownVerifyPopupRef.current
+    ) {
+      shownVerifyPopupRef.current = true;
+      setPayModalState({ open: true, reason: 'verified' });
+    }
+  }, [account, settings.requirePaymentAfterVerify]);
 
   // Online / Offline presence tracking for non-admin users
   useEffect(() => {
@@ -1093,6 +1103,17 @@ function MainApp() {
                   </button>
                 )}
 
+                {isAdminUser && (
+                  <button
+                    type="button"
+                    onClick={() => handleNavigate('admin')}
+                    className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl bg-[#B43E46] text-white text-xs font-semibold hover:bg-[#963138] whitespace-nowrap shrink-0 cursor-pointer touch-target"
+                  >
+                    <LayoutDashboard className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Go to Dashboard</span>
+                  </button>
+                )}
+
                 <button
                   type="button"
                   onClick={() => handleNavigate('profile')}
@@ -1233,9 +1254,17 @@ function MainApp() {
           <LandingPage
             lang={uiLang}
             isSignedIn={Boolean(firebaseUser)}
+            isAdmin={isAdminUser}
+            displayName={
+              myProfile?.displayName ||
+              firebaseUser?.displayName ||
+              firebaseUser?.email?.split('@')[0] ||
+              ''
+            }
             onPrimaryAction={() =>
               firebaseUser ? handleNavigate('discover') : setShowAuthModal(true)
             }
+            onGoToDashboard={() => handleNavigate(isAdminUser ? 'admin' : 'discover')}
             onNavigate={handleNavigate}
             onOpenInvite={() => setShowInviteModal(true)}
             adPlacements={adPlacements}
@@ -1243,6 +1272,37 @@ function MainApp() {
             adNetworkSettings={adNetworkSettings}
           />
         )}
+
+        {(page === 'discover' ||
+          page === 'matches' ||
+          page === 'messages' ||
+          page === 'community' ||
+          page === 'profile') &&
+          authReady &&
+          !firebaseUser && (
+            <div className="max-w-md mx-auto my-16 px-6 py-8 bg-white rounded-3xl border border-stone-200 text-center space-y-4 shadow-sm">
+              <h2 className="text-xl font-bold text-[#2A1C19]">Sign in to continue</h2>
+              <p className="text-sm text-stone-600">
+                Please sign in with your verified COTTAGE account to view this page.
+              </p>
+              <div className="flex items-center justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setShowAuthModal(true)}
+                  className="px-5 py-2.5 rounded-xl bg-[#B43E46] text-white text-sm font-bold hover:bg-[#963138] cursor-pointer"
+                >
+                  Sign In
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleNavigate('home')}
+                  className="px-4 py-2.5 rounded-xl border border-stone-300 text-sm font-semibold text-[#2A1C19] hover:bg-stone-50 cursor-pointer"
+                >
+                  Back Home
+                </button>
+              </div>
+            </div>
+          )}
 
         {page === 'discover' && firebaseUser && (
           <DiscoverPage

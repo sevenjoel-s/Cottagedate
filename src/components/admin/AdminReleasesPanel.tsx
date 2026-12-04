@@ -37,9 +37,15 @@ export const AdminReleasesPanel: React.FC<AdminReleasesPanelProps> = ({
   const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
-    const unsub = onSnapshot(collection(db, 'appReleases'), (snap) => {
-      setReleases(snap.docs.map((d) => d.data() as AppRelease));
-    });
+    const unsub = onSnapshot(
+      collection(db, 'appReleases'),
+      (snap) => {
+        setReleases(snap.docs.map((d) => d.data() as AppRelease));
+      },
+      (err) => {
+        setErrorMsg(err instanceof Error ? err.message : 'Unable to load app releases.');
+      }
+    );
     fetch('/api/releases/stats')
       .then((r) => (r.ok ? r.json() : { stats: {} }))
       .then((d: { stats?: Record<string, number> }) => {
