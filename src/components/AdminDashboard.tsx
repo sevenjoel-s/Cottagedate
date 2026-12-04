@@ -10,7 +10,7 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
-} from '../utils/localDataStore';
+} from 'firebase/firestore';
 import {
   Activity,
   BarChart3,

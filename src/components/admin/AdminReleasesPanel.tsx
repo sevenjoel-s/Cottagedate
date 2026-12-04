@@ -5,7 +5,7 @@ import {
   onSnapshot,
   serverTimestamp,
   setDoc,
-} from '../../utils/localDataStore';
+} from 'firebase/firestore';
 import {
   Download,
   Loader2,
@@ -14,9 +14,10 @@ import {
   Smartphone,
   Upload,
 } from 'lucide-react';
-import { auth, db } from '../../firebase';
+import { db } from '../../firebase';
 import { AppRelease } from '../../types';
 import { recordAuditLog, STARTER_APP_RELEASES } from '../../utils/adminDefaults';
+import { uploadUserFileToFirebase } from '../../utils/firebaseFiles';
 
 interface AdminReleasesPanelProps {
   actorUid: string;
@@ -102,34 +103,21 @@ export const AdminReleasesPanel: React.FC<AdminReleasesPanelProps> = ({
     setUploadingId(rel.id);
     setErrorMsg('');
     try {
-      const token = await auth.currentUser?.getIdToken();
-      const form = new FormData();
-      form.append('file', file);
-      const res = await fetch('/api/admin/releases/upload', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-        body: form,
+      const uploaded = await uploadUserFileToFirebase(file, {
+        category: 'app_release',
+        computeSha256: true,
       });
-      const json = (await res.json()) as {
-        error?: string;
-        fileName?: string;
-        downloadUrl?: string;
-        fileSizeBytes?: number;
-        sha256Checksum?: string;
-      };
-      if (!res.ok || !json.downloadUrl) {
-        setErrorMsg(json.error || 'Package upload failed.');
-        return;
-      }
       await updateRelease(rel, {
-        fileName: json.fileName,
-        downloadUrl: json.downloadUrl,
-        fileSizeBytes: json.fileSizeBytes || 0,
-        sha256Checksum: json.sha256Checksum || '',
+        fileName: uploaded.originalName,
+        downloadUrl: uploaded.downloadUrl,
+        fileSizeBytes: uploaded.size || 0,
+        sha256Checksum: uploaded.sha256Checksum || '',
         isPublished: true,
         isLatest: true,
       });
-      setToast(`Uploaded ${json.fileName} with verified SHA-256 checksum.`);
+      setToast(`Uploaded ${uploaded.originalName} to Firebase Storage with verified SHA-256 checksum.`);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Package upload failed.');
     } finally {
       setUploadingId(null);
     }

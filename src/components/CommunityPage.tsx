@@ -9,10 +9,11 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
-} from '../utils/localDataStore';
-import { Heart, ImagePlus, MessageCircle, Send } from 'lucide-react';
+} from 'firebase/firestore';
+import { Heart, ImagePlus, Loader2, MessageCircle, Send, X } from 'lucide-react';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import { CommunityPost, PostComment, PublicProfile } from '../types';
+import { uploadUserFileToFirebase } from '../utils/firebaseFiles';
 
 interface CommunityPageProps {
   currentUserUid: string;
@@ -26,6 +27,9 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({ currentUserUid, my
   const [mediaUrl, setMediaUrl] = useState('');
   const [mediaType, setMediaType] = useState<CommunityPost['mediaType']>('text');
   const [posting, setPosting] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadError, setUploadError] = useState('');
   const [openCommentsId, setOpenCommentsId] = useState<string | null>(null);
   const [comments, setComments] = useState<PostComment[]>([]);
   const [commentText, setCommentText] = useState('');
@@ -61,13 +65,21 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({ currentUserUid, my
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const form = new FormData();
-    form.append('file', file);
-    const res = await fetch('/api/upload', { method: 'POST', body: form });
-    const data = (await res.json()) as { url?: string; mediaType?: 'image' | 'video' };
-    if (res.ok && data.url && data.mediaType) {
-      setMediaUrl(data.url);
-      setMediaType(data.mediaType);
+    setUploading(true);
+    setUploadProgress(0);
+    setUploadError('');
+    try {
+      const uploaded = await uploadUserFileToFirebase(file, {
+        category: 'community_media',
+        onProgress: setUploadProgress,
+      });
+      setMediaUrl(uploaded.downloadUrl);
+      setMediaType(uploaded.mediaType === 'video' ? 'video' : 'image');
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : 'Media upload failed.');
+    } finally {
+      setUploading(false);
+      if (fileRef.current) fileRef.current.value = '';
     }
   };
 
@@ -182,9 +194,26 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({ currentUserUid, my
           className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#B43E46]"
         />
 
+        {uploadError && (
+          <div className="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-700">
+            {uploadError}
+          </div>
+        )}
+
         {mediaUrl && (
-          <div className="text-xs text-emerald-700 font-medium">
-            Attached {mediaType} ready to publish.
+          <div className="flex items-center justify-between gap-2 rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs text-emerald-800 font-medium">
+            <span>Attached {mediaType} uploaded to Firebase Storage and ready to publish.</span>
+            <button
+              type="button"
+              onClick={() => {
+                setMediaUrl('');
+                setMediaType('text');
+              }}
+              aria-label="Remove attached media"
+              className="p-1 rounded-lg hover:bg-emerald-100 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
           </div>
         )}
 
@@ -199,11 +228,16 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({ currentUserUid, my
             />
             <button
               type="button"
+              disabled={uploading}
               onClick={() => fileRef.current?.click()}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-stone-200 text-xs font-semibold text-stone-700 hover:bg-stone-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-stone-200 text-xs font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-60 cursor-pointer"
             >
-              <ImagePlus className="w-4 h-4" />
-              Photo / Video
+              {uploading ? (
+                <Loader2 className="w-4 h-4 animate-spin text-[#B43E46]" />
+              ) : (
+                <ImagePlus className="w-4 h-4" />
+              )}
+              {uploading ? `Uploading ${uploadProgress}%...` : 'Photo / Video'}
             </button>
             <select
               value={category}

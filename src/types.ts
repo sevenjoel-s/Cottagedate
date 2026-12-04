@@ -1,4 +1,4 @@
-import type { Timestamp } from './utils/localDataStore';
+import type { Timestamp } from 'firebase/firestore';
 
 export type MembershipTier = 'free' | 'gold' | 'platinum' | 'vip';
 export type PaymentStatus = 'unpaid' | 'pending' | 'paid';
@@ -848,5 +848,31 @@ export interface AppDownloadLog {
   detectedOs: string;
   detectedBrowser: string;
   createdAt?: Timestamp | Date | null;
+}
+
+export type UserFileCategory =
+  | 'profile_photo'
+  | 'community_media'
+  | 'chat_media'
+  | 'voice_note'
+  | 'ad_creative'
+  | 'platform_asset'
+  | 'app_release'
+  | 'user_file';
+
+export interface UserFileMetadata {
+  id: string;
+  uid: string;
+  fileName: string;
+  originalName: string;
+  storagePath: string;
+  downloadUrl: string;
+  contentType: string;
+  mediaType: 'image' | 'video' | 'audio' | 'gif' | 'binary' | 'file';
+  size: number;
+  category: UserFileCategory;
+  sha256Checksum?: string;
+  createdAt?: Timestamp | Date | null;
+  updatedAt?: Timestamp | Date | null;
 }
 

@@ -19,9 +19,11 @@ dotenv.config();
 const PORT = 3000;
 const app = express();
 
-// Firebase project configuration (Firebase Authentication only — Firestore disabled)
+// Firebase project configuration (Auth + Firestore + Storage)
 const firebaseProjectId = process.env.FIREBASE_PROJECT_ID || 'cottagedating';
-const FIRESTORE_ENABLED = false;
+const firebaseDatabaseId =
+  process.env.FIREBASE_DATABASE_ID || 'ai-studio-62136acd-c51b-4bb9-a13b-1efe32f62d5c';
+const FIRESTORE_ENABLED = true;
 
 const adminApp =
   firebaseProjectId && firebaseProjectId !== 'remixed-project-id'
@@ -207,7 +209,7 @@ async function fetchFirestoreDoc(
   const segments = cleanPath.split('/').map((s) => encodeURIComponent(s)).join('/');
   const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
     firebaseProjectId
-  )}/databases/(default)/documents/${segments}`;
+  )}/databases/${encodeURIComponent(firebaseDatabaseId)}/documents/${segments}`;
 
   const headers: Record<string, string> = {};
   if (bearerToken) {

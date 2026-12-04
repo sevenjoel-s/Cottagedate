@@ -6,7 +6,7 @@ import {
   setDoc,
   Timestamp,
   updateDoc,
-} from '../../utils/localDataStore';
+} from 'firebase/firestore';
 import {
   BellRing,
   CheckCircle2,

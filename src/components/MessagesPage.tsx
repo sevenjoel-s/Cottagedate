@@ -9,7 +9,7 @@ import {
   setDoc,
   updateDoc,
   writeBatch,
-} from '../utils/localDataStore';
+} from 'firebase/firestore';
 import {
   ArrowLeft,
   Ban,
@@ -37,6 +37,7 @@ import {
   PublicProfile,
   TRANSLATION_LANGUAGES,
 } from '../types';
+import { uploadUserFileToFirebase } from '../utils/firebaseFiles';
 import { OnlineBadge } from './OnlineBadge';
 
 interface MessagesPageProps {
@@ -390,20 +391,20 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
       return;
     }
     setUploading(true);
+    setTranslateError('');
     try {
-      const form = new FormData();
-      form.append('file', file);
-      const res = await fetch('/api/upload', { method: 'POST', body: form });
-      const data = (await res.json()) as {
-        url?: string;
-        mediaType?: 'image' | 'video' | 'audio';
-        error?: string;
-      };
-      if (!res.ok || !data.url || !data.mediaType) {
-        setTranslateError(data.error || 'Upload failed.');
-        return;
-      }
-      await sendMessagePayload({ mediaType: data.mediaType, mediaUrl: data.url });
+      const uploaded = await uploadUserFileToFirebase(file, {
+        category: 'chat_media',
+      });
+      const resolvedType: 'image' | 'video' | 'audio' =
+        uploaded.mediaType === 'video'
+          ? 'video'
+          : uploaded.mediaType === 'audio'
+          ? 'audio'
+          : 'image';
+      await sendMessagePayload({ mediaType: resolvedType, mediaUrl: uploaded.downloadUrl });
+    } catch (err) {
+      setTranslateError(err instanceof Error ? err.message : 'Upload failed.');
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -430,15 +431,16 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
       recorder.onstop = async () => {
         stream.getTracks().forEach((tr) => tr.stop());
         const blob = new Blob(chunksRef.current, { type: 'audio/webm' });
-        const form = new FormData();
-        form.append('file', blob, 'voice-note.webm');
         setUploading(true);
+        setTranslateError('');
         try {
-          const res = await fetch('/api/upload', { method: 'POST', body: form });
-          const data = (await res.json()) as { url?: string };
-          if (res.ok && data.url) {
-            await sendMessagePayload({ mediaType: 'audio', mediaUrl: data.url });
-          }
+          const uploaded = await uploadUserFileToFirebase(blob, {
+            category: 'voice_note',
+            originalName: 'voice-note.webm',
+          });
+          await sendMessagePayload({ mediaType: 'audio', mediaUrl: uploaded.downloadUrl });
+        } catch (err) {
+          setTranslateError(err instanceof Error ? err.message : 'Voice note upload failed.');
         } finally {
           setUploading(false);
         }
@@ -874,9 +876,13 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
                   onClick={() => fileInputRef.current?.click()}
                   disabled={uploading}
                   title="Send Photo or Video"
-                  className="p-2 rounded-xl text-stone-600 hover:bg-stone-100 cursor-pointer"
+                  className="p-2 rounded-xl text-stone-600 hover:bg-stone-100 disabled:opacity-50 cursor-pointer"
                 >
-                  <ImagePlus className="w-5 h-5" />
+                  {uploading ? (
+                    <Loader2 className="w-5 h-5 animate-spin text-[#B43E46]" />
+                  ) : (
+                    <ImagePlus className="w-5 h-5" />
+                  )}
                 </button>
                 <button
                   type="button"

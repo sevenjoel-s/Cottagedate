@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { collection, doc, serverTimestamp, setDoc, updateDoc } from '../utils/localDataStore';
+import { collection, doc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import {
   ArrowRight,
   CheckCircle2,

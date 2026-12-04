@@ -8,7 +8,7 @@ import {
   setDoc,
   updateDoc,
   where,
-} from '../utils/localDataStore';
+} from 'firebase/firestore';
 import {
   BarChart3,
   CheckCircle2,
@@ -34,6 +34,7 @@ import {
   PrivateAccount,
 } from '../types';
 import { formatMoney, STARTER_AD_PLACEMENTS } from '../utils/adminDefaults';
+import { uploadUserFileToFirebase } from '../utils/firebaseFiles';
 
 interface AdvertiserPortalPageProps {
   account: PrivateAccount | null;
@@ -230,23 +231,23 @@ export const AdvertiserPortalPage: React.FC<AdvertiserPortalPageProps> = ({
   const handleUploadCreative = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (!account) {
+      onRequireAuth();
+      return;
+    }
     setUploading(true);
     setErrorMsg('');
     try {
-      const form = new FormData();
-      form.append('file', file);
-      const res = await fetch('/api/upload', { method: 'POST', body: form });
-      const json = (await res.json()) as { url?: string; mimeType?: string; error?: string };
-      if (!res.ok || !json.url) {
-        setErrorMsg(json.error || 'Media upload failed.');
-        return;
-      }
-      setMediaUrl(json.url);
-      if (json.mimeType === 'image/gif') setMediaType('gif');
-      else if (json.mimeType?.startsWith('video/')) setMediaType('video');
+      const uploaded = await uploadUserFileToFirebase(file, {
+        category: 'ad_creative',
+      });
+      setMediaUrl(uploaded.downloadUrl);
+      if (uploaded.mediaType === 'gif' || file.type === 'image/gif') setMediaType('gif');
+      else if (uploaded.mediaType === 'video' || file.type.startsWith('video/')) setMediaType('video');
       else setMediaType('image');
-    } catch {
-      setErrorMsg('Upload failed.');
+      setFeedback(`Creative uploaded to Firebase Storage (${uploaded.originalName}).`);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Media upload failed.');
     } finally {
       setUploading(false);
     }

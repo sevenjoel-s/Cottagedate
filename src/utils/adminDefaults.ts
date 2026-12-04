@@ -1,4 +1,4 @@
-import { collection, doc, serverTimestamp, setDoc } from './localDataStore';
+import { collection, doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 import {
   AdNetworkSettings,

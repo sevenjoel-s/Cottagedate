@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { deleteDoc, doc, serverTimestamp, setDoc } from '../../utils/localDataStore';
+import { deleteDoc, doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import {
   CheckSquare,
   Download,

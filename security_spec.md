@@ -11,6 +11,7 @@
 8. **Subscription & Payment Anti-Fraud**: Users can only read their own `/subscriptions/{id}` and `/payments/{id}`, and can only create `/payments/{id}` in `status == 'pending'` with `refundedAmount == 0`. Activation, completion, and refunds require verified server webhooks or Finance Admin permissions.
 9. **Role-Based Access Control (RBAC)**: Delegated admins in `/adminUsers/{uid}` and custom roles in `/adminRoles/{id}` can only be granted/edited by admins holding `manage_roles`, and `isSystem == true` roles cannot be deleted.
 10. **Secrets Isolation**: Gateway secret keys (`PAYPAL_CLIENT_SECRET`, `CHAPA_SECRET_KEY`, `TELEBIRR_APP_KEY`, `EBIRR_API_KEY`, `CBE_BIRR_SECRET_KEY`, `PAYMENT_WEBHOOK_SECRET`) exist solely in server-side `process.env` and are never written to Firestore or frontend bundles.
+11. **User File Storage & Metadata Isolation**: Uploaded binary objects are stored exclusively in Firebase Storage under `/user-upload/{uid}/{fileName}` where `request.auth.uid == uid` and `email_verified == true`. Corresponding file metadata in `/users/{uid}/files/{fileId}` can only be listed, created, or deleted by the owning verified user (or authorized Super Admin for moderation) and must enforce `storagePath` prefix matching `^user-upload/{uid}/.*`.
 
 ## 2. The Adversarial Payloads (Expected: PERMISSION_DENIED)
 1. **Self-Assigned Admin Role**: Creating `/accounts/{uid}` with `{ "role": "admin" }` as a regular user.
@@ -31,3 +32,6 @@
 16. **Unauthorized Refund Issuance**: Regular user or non-Finance admin creating `/refunds/rf1`.
 17. **Audit Log Deletion / Tampering**: Even a Super Admin attempting to update or delete an immutable `/auditLogs/{id}` entry.
 18. **RBAC Privilege Escalation**: Non-Super Admin user assigning themselves `manage_roles` in `/adminUsers/{uid}`.
+19. **Cross-User File Metadata Injection**: Authenticated user A attempting to create or delete `/users/userB/files/file1`.
+20. **Storage Path Spoofing in File Metadata**: Authenticated user A creating `/users/userA/files/file1` with `storagePath: "user-upload/userB/secret.png"`.
+

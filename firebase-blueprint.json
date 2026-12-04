@@ -883,6 +883,27 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "platform", "platformLabel", "version", "buildNumber", "channel", "downloadUrl", "fileSizeBytes", "sha256Checksum", "minOsRequirement", "releaseNotes", "isLatest", "isRecommended", "isPublished", "downloadsCount", "createdAt", "updatedAt"]
+    },
+    "UserFileMetadata": {
+      "title": "UserFileMetadata",
+      "description": "Metadata for files uploaded by users to Firebase Storage at user-upload/{uid}/{fileName}",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "uid": { "type": "string", "maxLength": 128 },
+        "fileName": { "type": "string", "maxLength": 160 },
+        "originalName": { "type": "string", "maxLength": 160 },
+        "storagePath": { "type": "string", "maxLength": 350 },
+        "downloadUrl": { "type": "string", "maxLength": 2000 },
+        "contentType": { "type": "string", "maxLength": 120 },
+        "mediaType": { "type": "string", "enum": ["image", "video", "audio", "gif", "binary", "file"] },
+        "size": { "type": "integer" },
+        "category": { "type": "string", "enum": ["profile_photo", "community_post", "chat_media", "voice_note", "ad_creative", "platform_branding", "app_release", "user_file"] },
+        "sha256Checksum": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "fileName", "originalName", "storagePath", "downloadUrl", "contentType", "mediaType", "size", "category", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -1045,6 +1066,10 @@
     "/appReleases/{releaseId}": {
       "schema": { "$ref": "#/entities/AppRelease" },
       "description": "Official native & PWA download metadata."
+    },
+    "/users/{uid}/files/{fileId}": {
+      "schema": { "$ref": "#/entities/UserFileMetadata" },
+      "description": "Metadata records for files uploaded to Firebase Storage at user-upload/{uid}/{fileName}."
     }
   }
 }

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { doc, serverTimestamp, setDoc } from '../../utils/localDataStore';
+import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { CheckCircle2, KeyRound, Plus, RefreshCw, ShieldCheck, Webhook } from 'lucide-react';
 import { auth, db, handleFirestoreError, OperationType } from '../../firebase';
 import { CurrencyCode, PaymentGatewayConfig, PaymentGatewayProvider } from '../../types';

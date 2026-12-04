@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { doc, serverTimestamp, setDoc } from '../../utils/localDataStore';
-import { Globe, ImagePlus, Palette, Save, ShieldCheck, Sparkles } from 'lucide-react';
+import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { Globe, ImagePlus, Loader2, Palette, Save, ShieldCheck, Sparkles } from 'lucide-react';
 import { db, handleFirestoreError, OperationType } from '../../firebase';
 import { AppSettings, CurrencyCode, UILanguage } from '../../types';
 import { DEFAULT_PLATFORM_SETTINGS, recordAuditLog } from '../../utils/adminDefaults';
+import { uploadUserFileToFirebase } from '../../utils/firebaseFiles';
 import { UI_LANGUAGES } from '../../utils/i18n';
 import { ConfirmDialog } from './ConfirmDialog';
 
@@ -40,6 +41,7 @@ export const PlatformSettingsPanel: React.FC<PlatformSettingsPanelProps> = ({
     !canManageSettings && canManageSeo ? 'seo' : 'branding'
   );
   const [saving, setSaving] = useState(false);
+  const [uploadingField, setUploadingField] = useState<string | null>(null);
   const [confirmSave, setConfirmSave] = useState(false);
 
   useEffect(() => {
@@ -58,19 +60,17 @@ export const PlatformSettingsPanel: React.FC<PlatformSettingsPanelProps> = ({
     file?: File
   ) => {
     if (!file) return;
+    setUploadingField(field);
     try {
-      const fd = new FormData();
-      fd.append('file', file);
-      const res = await fetch('/api/upload', { method: 'POST', body: fd });
-      const data = (await res.json()) as { url?: string; error?: string };
-      if (!res.ok || !data.url) {
-        onNotify('error', data.error || 'Asset upload failed.');
-        return;
-      }
-      setForm((prev) => ({ ...prev, [field]: data.url }));
-      onNotify('success', 'Asset uploaded. Save settings to publish globally.');
-    } catch {
-      onNotify('error', 'Failed to upload image.');
+      const uploaded = await uploadUserFileToFirebase(file, {
+        category: 'platform_asset',
+      });
+      setForm((prev) => ({ ...prev, [field]: uploaded.downloadUrl }));
+      onNotify('success', 'Uploaded to Firebase Storage. Save settings to publish globally.');
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'Failed to upload image.');
+    } finally {
+      setUploadingField(null);
     }
   };
 
@@ -314,11 +314,16 @@ export const PlatformSettingsPanel: React.FC<PlatformSettingsPanelProps> = ({
                     className="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-xs"
                   />
                   <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B43E46] dark:text-[#F4A259] cursor-pointer">
-                    <ImagePlus className="w-3.5 h-3.5" />
-                    Upload Image
+                    {uploadingField === asset.key ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <ImagePlus className="w-3.5 h-3.5" />
+                    )}
+                    {uploadingField === asset.key ? 'Uploading...' : 'Upload Image'}
                     <input
                       type="file"
                       accept="image/*"
+                      disabled={uploadingField === asset.key}
                       onChange={(e) => void handleUploadAsset(asset.key, e.target.files?.[0])}
                       className="hidden"
                     />
@@ -795,11 +800,16 @@ export const PlatformSettingsPanel: React.FC<PlatformSettingsPanelProps> = ({
                   className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
                 />
                 <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B43E46] dark:text-[#F4A259] mt-2 cursor-pointer">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  Upload New OG Social Banner
+                  {uploadingField === 'seoOgImage' ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Sparkles className="w-3.5 h-3.5" />
+                  )}
+                  {uploadingField === 'seoOgImage' ? 'Uploading...' : 'Upload New OG Social Banner'}
                   <input
                     type="file"
                     accept="image/*"
+                    disabled={uploadingField === 'seoOgImage'}
                     onChange={(e) => void handleUploadAsset('seoOgImage', e.target.files?.[0])}
                     className="hidden"
                   />

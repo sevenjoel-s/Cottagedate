@@ -836,6 +836,24 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidUserFile(data) {
+      return data.keys().hasAll(['id', 'uid', 'fileName', 'originalName', 'storagePath', 'downloadUrl', 'contentType', 'mediaType', 'size', 'category', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'uid', 'fileName', 'originalName', 'storagePath', 'downloadUrl', 'contentType', 'mediaType', 'size', 'category', 'sha256Checksum', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.uid)
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 160
+        && data.originalName is string && data.originalName.size() >= 1 && data.originalName.size() <= 160
+        && data.storagePath is string && data.storagePath.size() >= 1 && data.storagePath.size() <= 350 && data.storagePath.matches('^user-upload/' + data.uid + '/.*')
+        && data.downloadUrl is string && data.downloadUrl.size() >= 1 && data.downloadUrl.size() <= 2000
+        && data.contentType is string && data.contentType.size() >= 1 && data.contentType.size() <= 120
+        && data.mediaType in ['image', 'video', 'audio', 'gif', 'binary', 'file']
+        && data.size is int && data.size >= 0 && data.size <= 262144000
+        && data.category in ['profile_photo', 'community_post', 'chat_media', 'voice_note', 'ad_creative', 'platform_branding', 'app_release', 'user_file']
+        && (!('sha256Checksum' in data) || (data.sha256Checksum is string && data.sha256Checksum.size() <= 128))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     // --- Collection Rules ---
 
     // Startup connectivity test
@@ -1561,6 +1579,20 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time;
       allow delete: if isValidId(releaseId) && hasPermission('manage_releases');
+    }
+
+    // Per-User File Metadata (uploaded to Storage path: user-upload/{uid}/{fileName})
+    match /users/{uid}/files/{fileId} {
+      allow get: if isValidId(uid) && isValidId(fileId) && isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isValidId(uid) && isSignedIn() && (request.auth.uid == uid || isBootstrapAdmin());
+      allow create: if isValidId(uid) && isValidId(fileId) && isVerified() && request.auth.uid == uid
+        && isValidUserFile(incoming())
+        && incoming().id == fileId
+        && incoming().uid == uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(uid) && isValidId(fileId) && isVerified() && (existing().uid == request.auth.uid || isSuperAdmin());
     }
   }
 }

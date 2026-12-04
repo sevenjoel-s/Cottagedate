@@ -12,7 +12,7 @@ import {
   setDoc,
   updateDoc,
   where,
-} from './utils/localDataStore';
+} from 'firebase/firestore';
 import {
   Bell,
   Download,
@@ -54,6 +54,7 @@ import {
   SupportTicket,
   SwipeAction,
   UILanguage,
+  UserFileMetadata,
   UserNotification,
 } from './types';
 import { DEFAULT_ADMIN_ROLES, DEFAULT_PLATFORM_SETTINGS } from './utils/adminDefaults';
@@ -136,6 +137,7 @@ function MainApp() {
   const [myPayments, setMyPayments] = useState<PaymentRecord[]>([]);
   const [mySupportTickets, setMySupportTickets] = useState<SupportTicket[]>([]);
   const [myNotifications, setMyNotifications] = useState<UserNotification[]>([]);
+  const [userFiles, setUserFiles] = useState<UserFileMetadata[]>([]);
   const [showNotifPanel, setShowNotifPanel] = useState(false);
 
   const [profiles, setProfiles] = useState<PublicProfile[]>([]);
@@ -355,7 +357,7 @@ function MainApp() {
     };
   }, []);
 
-  // Auth listener (Firebase Authentication only — no Firestore / no DB)
+  // Auth listener with email-verification block & Firestore profile/account hydration
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (user) => {
       if (!user) {
@@ -364,6 +366,7 @@ function MainApp() {
         setAccount(null);
         setAdminUserRecord(null);
         setMyProfile(null);
+        setUserFiles([]);
         setNeedsOnboarding(false);
         setProfiles([]);
         setMatches([]);
@@ -383,6 +386,7 @@ function MainApp() {
         setAccount(null);
         setAdminUserRecord(null);
         setMyProfile(null);
+        setUserFiles([]);
         setNeedsOnboarding(false);
         if (!isAuthVerificationInProgress()) {
           setUnverifiedNoticeEmail(user.email || '');
@@ -401,7 +405,10 @@ function MainApp() {
       setShowAuthModal(false);
 
       const isStaff = isAuthorizedAdminEmail(user.email) && user.emailVerified;
-      setAccount({
+      const fallbackDisplayName =
+        user.displayName || (user.email ? user.email.split('@')[0] : 'Member');
+
+      const defaultAccount: PrivateAccount = {
         uid: user.uid,
         email: user.email || '',
         role: isStaff ? 'admin' : 'user',
@@ -415,7 +422,32 @@ function MainApp() {
         emailVerified: true,
         suspended: false,
         preferredLanguage: 'en',
-      });
+      };
+
+      const defaultProfile: PublicProfile = {
+        uid: user.uid,
+        displayName: fallbackDisplayName.slice(0, 80),
+        age: 25,
+        gender: 'Woman',
+        lookingFor: 'Everyone',
+        city: '',
+        country: 'Global',
+        bio: '',
+        interests: ['Culture'],
+        languages: ['English'],
+        intent: 'Serious Relationship',
+        photoUrl:
+          user.photoURL ||
+          '/assets/aistudio/Cottage_Dating_App_icon-removebg-preview_b4e69f69.png',
+        photos: user.photoURL ? [user.photoURL] : [],
+        verified: false,
+        membershipTier: 'free',
+        isOnline: true,
+        referralCode: user.uid.slice(0, 10),
+        isHidden: false,
+      };
+
+      setAccount(defaultAccount);
 
       if (isStaff) {
         setAdminUserRecord({
@@ -433,28 +465,89 @@ function MainApp() {
         }
       } else {
         setAdminUserRecord(null);
-        setMyProfile({
-          uid: user.uid,
-          displayName: user.displayName || (user.email ? user.email.split('@')[0] : 'Member'),
-          age: 25,
-          gender: 'Woman',
-          lookingFor: 'Everyone',
-          city: '',
-          country: '',
-          bio: '',
-          interests: ['Culture'],
-          languages: ['English'],
-          intent: 'Serious Relationship',
-          photoUrl:
-            user.photoURL ||
-            '/assets/aistudio/Cottage_Dating_App_icon-removebg-preview_b4e69f69.png',
-          photos: user.photoURL ? [user.photoURL] : [],
-          verified: true,
-          membershipTier: 'free',
-          isOnline: true,
-          referralCode: user.uid.slice(0, 10),
-          isHidden: false,
-        });
+        setMyProfile(defaultProfile);
+      }
+
+      // Ensure verified user records exist in Cloud Firestore
+      try {
+        if (isStaff) {
+          const adminDocRef = doc(db, 'admins', user.uid);
+          const adminSnap = await getDoc(adminDocRef).catch(() => null);
+          if (adminSnap && !adminSnap.exists()) {
+            await setDoc(adminDocRef, {
+              uid: user.uid,
+              email: user.email || '',
+              createdAt: serverTimestamp(),
+            }).catch(() => {});
+          }
+        }
+
+        const accRef = doc(db, 'accounts', user.uid);
+        const accSnap = await getDoc(accRef);
+        if (!accSnap.exists()) {
+          const payload: Record<string, unknown> = {
+            uid: user.uid,
+            email: user.email || '',
+            role: isStaff ? 'admin' : 'user',
+            paymentStatus: isStaff ? 'paid' : 'unpaid',
+            membershipTier: isStaff ? 'vip' : 'free',
+            freeMessagesUsed: 0,
+            coins: isStaff ? 1000 : 20,
+            referredBy: '',
+            profileCompleted: true,
+            emailVerified: true,
+            suspended: false,
+            preferredLanguage: 'en',
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          };
+          if (isStaff) {
+            payload.adminRoleId = 'super_admin';
+          }
+          await setDoc(accRef, payload);
+        } else {
+          const existingAcc = accSnap.data() as PrivateAccount;
+          setAccount(existingAcc);
+          if (existingAcc.emailVerified !== true) {
+            await updateDoc(accRef, {
+              emailVerified: true,
+              updatedAt: serverTimestamp(),
+            }).catch(() => {});
+          }
+        }
+
+        if (!isStaff) {
+          const profRef = doc(db, 'profiles', user.uid);
+          const profSnap = await getDoc(profRef);
+          if (!profSnap.exists()) {
+            await setDoc(profRef, {
+              uid: user.uid,
+              displayName: defaultProfile.displayName,
+              age: defaultProfile.age,
+              gender: defaultProfile.gender,
+              lookingFor: defaultProfile.lookingFor,
+              city: defaultProfile.city,
+              country: defaultProfile.country,
+              bio: defaultProfile.bio,
+              interests: defaultProfile.interests,
+              languages: defaultProfile.languages,
+              intent: defaultProfile.intent,
+              photoUrl: defaultProfile.photoUrl,
+              photos: defaultProfile.photos,
+              verified: false,
+              membershipTier: 'free',
+              isOnline: true,
+              referralCode: defaultProfile.referralCode,
+              isHidden: false,
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+            });
+          } else {
+            setMyProfile(profSnap.data() as PublicProfile);
+          }
+        }
+      } catch (err) {
+        console.error('Firestore user bootstrap error:', err);
       }
     });
 
@@ -642,6 +735,14 @@ function MainApp() {
       (err) => handleFirestoreError(err, OperationType.LIST, 'calls')
     );
 
+    const unsubUserFiles = onSnapshot(
+      query(collection(db, 'users', uid, 'files'), orderBy('createdAt', 'desc')),
+      (snap) => {
+        setUserFiles(snap.docs.map((d) => ({ id: d.id, ...d.data() } as UserFileMetadata)));
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, `users/${uid}/files`)
+    );
+
     return () => {
       unsubAcc();
       unsubAdminUser();
@@ -659,6 +760,7 @@ function MainApp() {
       unsubBlocks();
       unsubAdminMsgs();
       unsubCalls();
+      unsubUserFiles();
     };
   }, [authReady, firebaseUser?.uid, settings.requirePaymentAfterVerify]);
 
@@ -1211,6 +1313,7 @@ function MainApp() {
             subscriptions={mySubscriptions}
             payments={myPayments}
             supportTickets={mySupportTickets}
+            userFiles={userFiles}
             uiLang={uiLang}
             onChangeUiLang={setUiLang}
             onOpenInvite={() => setShowInviteModal(true)}

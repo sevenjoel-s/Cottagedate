@@ -6,14 +6,20 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
-} from '../utils/localDataStore';
+} from 'firebase/firestore';
 import {
   Check,
   CreditCard,
+  ExternalLink,
+  File as FileIcon,
+  FolderOpen,
   ImagePlus,
   LifeBuoy,
+  Loader2,
   Send,
   Share2,
+  Trash2,
+  Upload,
 } from 'lucide-react';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import {
@@ -23,8 +29,14 @@ import {
   SubscriptionRecord,
   SupportTicket,
   UILanguage,
+  UserFileMetadata,
 } from '../types';
 import { formatMoney, toDateObj } from '../utils/adminDefaults';
+import {
+  deleteUserFileFromFirebase,
+  formatFileSize,
+  uploadUserFileToFirebase,
+} from '../utils/firebaseFiles';
 import { UI_LANGUAGES } from '../utils/i18n';
 
 interface ProfileAndSettingsPageProps {
@@ -35,6 +47,7 @@ interface ProfileAndSettingsPageProps {
   subscriptions: SubscriptionRecord[];
   payments: PaymentRecord[];
   supportTickets: SupportTicket[];
+  userFiles: UserFileMetadata[];
   uiLang: UILanguage;
   onChangeUiLang: (lang: UILanguage) => void;
   onOpenInvite: () => void;
@@ -49,6 +62,7 @@ export const ProfileAndSettingsPage: React.FC<ProfileAndSettingsPageProps> = ({
   subscriptions,
   payments,
   supportTickets,
+  userFiles,
   uiLang,
   onChangeUiLang,
   onOpenInvite,
@@ -65,7 +79,15 @@ export const ProfileAndSettingsPage: React.FC<ProfileAndSettingsPageProps> = ({
   const [isOnline, setIsOnline] = useState(profile?.isOnline ?? true);
   const [saving, setSaving] = useState(false);
   const [savedOk, setSavedOk] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [photoProgress, setPhotoProgress] = useState(0);
+  const [uploadingFile, setUploadingFile] = useState(false);
+  const [fileProgress, setFileProgress] = useState(0);
+  const [fileError, setFileError] = useState('');
+  const [fileNotice, setFileNotice] = useState('');
+  const [deletingFileId, setDeletingFileId] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const generalFileRef = useRef<HTMLInputElement>(null);
 
   // Support ticket state
   const [ticketSubject, setTicketSubject] = useState('');
@@ -77,12 +99,77 @@ export const ProfileAndSettingsPage: React.FC<ProfileAndSettingsPageProps> = ({
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const form = new FormData();
-    form.append('file', file);
-    const res = await fetch('/api/upload', { method: 'POST', body: form });
-    const data = (await res.json()) as { url?: string };
-    if (res.ok && data.url) {
-      setPhotoUrl(data.url);
+    setUploadingPhoto(true);
+    setPhotoProgress(0);
+    setFileError('');
+    setFileNotice('');
+    try {
+      const uploaded = await uploadUserFileToFirebase(file, {
+        category: 'profile_photo',
+        onProgress: setPhotoProgress,
+      });
+      setPhotoUrl(uploaded.downloadUrl);
+      await updateDoc(doc(db, 'profiles', account.uid), {
+        photoUrl: uploaded.downloadUrl,
+        updatedAt: serverTimestamp(),
+      }).catch(() => {});
+      setFileNotice(`Profile photo uploaded to ${uploaded.storagePath}`);
+      setSavedOk(true);
+    } catch (err) {
+      setFileError(err instanceof Error ? err.message : 'Failed to upload profile photo.');
+    } finally {
+      setUploadingPhoto(false);
+      if (fileRef.current) fileRef.current.value = '';
+    }
+  };
+
+  const handleGeneralFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingFile(true);
+    setFileProgress(0);
+    setFileError('');
+    setFileNotice('');
+    try {
+      const uploaded = await uploadUserFileToFirebase(file, {
+        category: 'user_file',
+        onProgress: setFileProgress,
+      });
+      setFileNotice(`Saved "${uploaded.originalName}" to Firebase Storage & Firestore.`);
+    } catch (err) {
+      setFileError(err instanceof Error ? err.message : 'File upload failed.');
+    } finally {
+      setUploadingFile(false);
+      if (generalFileRef.current) generalFileRef.current.value = '';
+    }
+  };
+
+  const handleDeleteUserFile = async (item: UserFileMetadata) => {
+    setDeletingFileId(item.id);
+    setFileError('');
+    setFileNotice('');
+    try {
+      await deleteUserFileFromFirebase(item);
+      setFileNotice(`Deleted "${item.originalName}".`);
+    } catch (err) {
+      setFileError(err instanceof Error ? err.message : 'Could not delete file.');
+    } finally {
+      setDeletingFileId(null);
+    }
+  };
+
+  const handleSetFileAsAvatar = async (item: UserFileMetadata) => {
+    if (!item.downloadUrl) return;
+    setFileError('');
+    try {
+      setPhotoUrl(item.downloadUrl);
+      await updateDoc(doc(db, 'profiles', account.uid), {
+        photoUrl: item.downloadUrl,
+        updatedAt: serverTimestamp(),
+      });
+      setFileNotice(`Updated profile photo to "${item.originalName}".`);
+    } catch (err) {
+      setFileError(err instanceof Error ? err.message : 'Could not update profile photo.');
     }
   };
 
@@ -286,11 +373,16 @@ export const ProfileAndSettingsPage: React.FC<ProfileAndSettingsPageProps> = ({
               />
               <button
                 type="button"
+                disabled={uploadingPhoto}
                 onClick={() => fileRef.current?.click()}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-stone-300 text-xs font-semibold text-[#2A1C19] hover:bg-stone-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-stone-300 text-xs font-semibold text-[#2A1C19] hover:bg-stone-50 disabled:opacity-60 cursor-pointer"
               >
-                <ImagePlus className="w-4 h-4" />
-                Change Profile Photo
+                {uploadingPhoto ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-[#B43E46]" />
+                ) : (
+                  <ImagePlus className="w-4 h-4" />
+                )}
+                {uploadingPhoto ? `Uploading ${photoProgress}%...` : 'Change Profile Photo'}
               </button>
               <div className="flex items-center gap-2">
                 <label className="inline-flex items-center gap-2 text-xs font-medium text-stone-700 cursor-pointer">
@@ -412,6 +504,130 @@ export const ProfileAndSettingsPage: React.FC<ProfileAndSettingsPageProps> = ({
           </div>
         </form>
       )}
+
+      {/* My Files & Media (Firebase Storage: user-upload/{uid}/{fileName} + Firestore: users/{uid}/files) */}
+      <div className="bg-white border border-stone-200 rounded-2xl p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-bold text-[#2A1C19] flex items-center gap-2">
+              <FolderOpen className="w-4 h-4 text-[#B43E46]" />
+              My Uploaded Files ({userFiles.length})
+            </h2>
+            <p className="text-xs text-stone-500">
+              Stored securely in Firebase Storage with metadata synced to your account.
+            </p>
+          </div>
+          <div>
+            <input
+              ref={generalFileRef}
+              type="file"
+              accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt,.zip"
+              onChange={handleGeneralFileUpload}
+              className="hidden"
+            />
+            <button
+              type="button"
+              disabled={uploadingFile}
+              onClick={() => generalFileRef.current?.click()}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#B43E46] text-white text-xs font-semibold hover:bg-[#963138] disabled:opacity-60 cursor-pointer"
+            >
+              {uploadingFile ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Upload className="w-4 h-4" />
+              )}
+              {uploadingFile ? `Uploading ${fileProgress}%...` : 'Upload File'}
+            </button>
+          </div>
+        </div>
+
+        {fileError && (
+          <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs text-rose-700 font-medium">
+            {fileError}
+          </div>
+        )}
+        {fileNotice && (
+          <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 text-xs text-emerald-800 font-medium">
+            {fileNotice}
+          </div>
+        )}
+
+        {userFiles.length === 0 ? (
+          <div className="p-6 rounded-xl bg-[#FBF8F5] border border-dashed border-stone-300 text-center text-xs text-stone-500">
+            No uploaded files yet. Upload a photo, video, audio clip, or document above.
+          </div>
+        ) : (
+          <div className="divide-y divide-stone-100 border border-stone-200 rounded-xl overflow-hidden">
+            {userFiles.map((item) => {
+              const isImage = item.mediaType === 'image' || item.mediaType === 'gif';
+              return (
+                <div
+                  key={item.id}
+                  className="p-3.5 flex flex-wrap items-center justify-between gap-3 bg-white hover:bg-[#FBF8F5]/70"
+                >
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    {isImage ? (
+                      <img
+                        src={item.downloadUrl}
+                        alt={item.originalName}
+                        className="w-11 h-11 rounded-xl object-cover border border-stone-200 shrink-0"
+                      />
+                    ) : (
+                      <div className="w-11 h-11 rounded-xl bg-[#FBF8F5] border border-stone-200 flex items-center justify-center text-[#B43E46] shrink-0">
+                        <FileIcon className="w-5 h-5" />
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-[#2A1C19] truncate">
+                        {item.originalName || item.fileName}
+                      </div>
+                      <div className="text-[11px] text-stone-500 truncate tabular-nums">
+                        {formatFileSize(item.size)} · {item.category.replace(/_/g, ' ')} ·{' '}
+                        {toDateObj(item.createdAt)?.toLocaleDateString() || 'Just now'}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    {isImage && profile && (
+                      <button
+                        type="button"
+                        onClick={() => void handleSetFileAsAvatar(item)}
+                        className="px-2.5 py-1.5 rounded-lg border border-stone-300 text-[11px] font-semibold text-[#2A1C19] hover:bg-stone-100 cursor-pointer"
+                      >
+                        Set Avatar
+                      </button>
+                    )}
+                    <a
+                      href={item.downloadUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-stone-300 text-[11px] font-semibold text-[#2A1C19] hover:bg-stone-100"
+                    >
+                      <ExternalLink className="w-3 h-3" />
+                      Open
+                    </a>
+                    <button
+                      type="button"
+                      disabled={deletingFileId === item.id}
+                      onClick={() => void handleDeleteUserFile(item)}
+                      aria-label={`Delete ${item.originalName}`}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-rose-200 text-[11px] font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50 cursor-pointer"
+                    >
+                      {deletingFileId === item.id ? (
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                      ) : (
+                        <Trash2 className="w-3 h-3" />
+                      )}
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
 
       {/* Support Ticket Center */}
       <div className="bg-white border border-stone-200 rounded-2xl p-6 space-y-4">
