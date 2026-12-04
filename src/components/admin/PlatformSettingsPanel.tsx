@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { doc, serverTimestamp, setDoc } from '../../utils/localDataStore';
 import { Globe, ImagePlus, Palette, Save, ShieldCheck, Sparkles } from 'lucide-react';
 import { db, handleFirestoreError, OperationType } from '../../firebase';
 import { AppSettings, CurrencyCode, UILanguage } from '../../types';

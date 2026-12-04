@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { signInWithEmailAndPassword, signInWithPopup } from 'firebase/auth';
+import { sendEmailVerification, signInWithEmailAndPassword, signInWithPopup, signOut } from 'firebase/auth';
 import { ArrowLeft, KeyRound, Loader2, Lock, ShieldAlert } from 'lucide-react';
 import { auth, googleProvider } from '../../firebase';
 
@@ -39,7 +39,16 @@ export const AdminLoginGate: React.FC<AdminLoginGateProps> = ({
     setLoading(true);
     setErrorMsg('');
     try {
-      await signInWithEmailAndPassword(auth, email.trim(), password);
+      const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+      await cred.user.reload().catch(() => {});
+      if (!cred.user.emailVerified) {
+        await sendEmailVerification(cred.user).catch(() => {});
+        await signOut(auth).catch(() => {});
+        setErrorMsg(
+          `Check your email (${cred.user.email || email.trim()}) and verify your address before signing in.`
+        );
+        return;
+      }
       const ok = await verifyAdminSession();
       if (!ok) {
         setErrorMsg('Access denied: this account does not hold verified administrator privileges.');
@@ -59,7 +68,15 @@ export const AdminLoginGate: React.FC<AdminLoginGateProps> = ({
     setLoading(true);
     setErrorMsg('');
     try {
-      await signInWithPopup(auth, googleProvider);
+      const cred = await signInWithPopup(auth, googleProvider);
+      await cred.user.reload().catch(() => {});
+      if (!cred.user.emailVerified) {
+        await signOut(auth).catch(() => {});
+        setErrorMsg(
+          `Check your email (${cred.user.email || ''}) and verify your address before signing in.`
+        );
+        return;
+      }
       const ok = await verifyAdminSession();
       if (!ok) {
         setErrorMsg('Access denied: your Google account is not an authorized administrator.');

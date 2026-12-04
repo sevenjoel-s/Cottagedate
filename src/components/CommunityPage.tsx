@@ -9,7 +9,7 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
-} from 'firebase/firestore';
+} from '../utils/localDataStore';
 import { Heart, ImagePlus, MessageCircle, Send } from 'lucide-react';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import { CommunityPost, PostComment, PublicProfile } from '../types';

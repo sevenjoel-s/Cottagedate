@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { deleteDoc, doc, getDoc, serverTimestamp, setDoc, updateDoc } from '../utils/localDataStore';
 import {
   Bookmark,
   CheckCircle2,
@@ -133,7 +133,6 @@ export const DiscoverPage: React.FC<DiscoverPageProps> = ({
     const favId = `${currentUserUid}_${target.uid}`;
     try {
       if (favoriteUids.has(target.uid)) {
-        const { deleteDoc } = await import('firebase/firestore');
         await deleteDoc(doc(db, 'favorites', favId));
       } else {
         await setDoc(doc(db, 'favorites', favId), {

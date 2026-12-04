@@ -12,7 +12,7 @@ import {
   setDoc,
   updateDoc,
   where,
-} from 'firebase/firestore';
+} from './utils/localDataStore';
 import {
   Bell,
   Download,
@@ -29,6 +29,7 @@ import {
   db,
   handleFirestoreError,
   isAuthorizedAdminEmail,
+  isAuthVerificationInProgress,
   OperationType,
 } from './firebase';
 import {
@@ -55,7 +56,7 @@ import {
   UILanguage,
   UserNotification,
 } from './types';
-import { DEFAULT_PLATFORM_SETTINGS } from './utils/adminDefaults';
+import { DEFAULT_ADMIN_ROLES, DEFAULT_PLATFORM_SETTINGS } from './utils/adminDefaults';
 import { t, UI_LANGUAGES } from './utils/i18n';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AuthModal } from './components/AuthModal';
@@ -149,6 +150,7 @@ function MainApp() {
   const [activeCall, setActiveCall] = useState<CallSession | null>(null);
 
   const [showAuthModal, setShowAuthModal] = useState(false);
+  const [unverifiedNoticeEmail, setUnverifiedNoticeEmail] = useState('');
   const [showSearchModal, setShowSearchModal] = useState(false);
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [payModalState, setPayModalState] = useState<{
@@ -353,12 +355,12 @@ function MainApp() {
     };
   }, []);
 
-  // Auth listener
+  // Auth listener (Firebase Authentication only — no Firestore / no DB)
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (user) => {
-      setFirebaseUser(user);
-      setAuthReady(true);
       if (!user) {
+        setFirebaseUser(null);
+        setAuthReady(true);
         setAccount(null);
         setAdminUserRecord(null);
         setMyProfile(null);
@@ -374,50 +376,85 @@ function MainApp() {
         return;
       }
 
-      try {
-        const adminSnap = await getDoc(doc(db, 'adminUsers', user.uid)).catch(() => null);
-        const adminRecord =
-          adminSnap && adminSnap.exists() ? (adminSnap.data() as AdminUser) : null;
-        setAdminUserRecord(adminRecord);
-
-        const isStaff =
-          (isAuthorizedAdminEmail(user.email) || Boolean(adminRecord?.isActive)) &&
-          user.emailVerified;
-
-        const accSnap = await getDoc(doc(db, 'accounts', user.uid));
-        if (!accSnap.exists()) {
-          if (isStaff) {
-            await setDoc(doc(db, 'accounts', user.uid), {
-              uid: user.uid,
-              email: user.email || '',
-              role: 'admin',
-              adminRoleId: adminRecord?.roleId || 'super_admin',
-              paymentStatus: 'paid',
-              membershipTier: 'vip',
-              freeMessagesUsed: 0,
-              coins: 1000,
-              profileCompleted: true,
-              emailVerified: true,
-              suspended: false,
-              preferredLanguage: 'en',
-              createdAt: serverTimestamp(),
-              updatedAt: serverTimestamp(),
-            });
-            setNeedsOnboarding(false);
-            setShowAuthModal(false);
-            setPage('admin');
-          } else {
-            if (window.location.pathname.replace(/\/+$/, '') !== '/admin') {
-              setNeedsOnboarding(true);
-              setShowAuthModal(true);
-            }
+      // Block unverified sessions completely — do not log in or open app routes
+      if (!user.emailVerified) {
+        setFirebaseUser(null);
+        setAuthReady(true);
+        setAccount(null);
+        setAdminUserRecord(null);
+        setMyProfile(null);
+        setNeedsOnboarding(false);
+        if (!isAuthVerificationInProgress()) {
+          setUnverifiedNoticeEmail(user.email || '');
+          if (window.location.pathname.replace(/\/+$/, '') !== '/admin') {
+            setShowAuthModal(true);
           }
-        } else {
-          setNeedsOnboarding(false);
-          setShowAuthModal(false);
+          await signOut(auth).catch(() => {});
         }
-      } catch (err) {
-        handleFirestoreError(err, OperationType.GET, `accounts/${user.uid}`);
+        return;
+      }
+
+      setUnverifiedNoticeEmail('');
+      setFirebaseUser(user);
+      setAuthReady(true);
+      setNeedsOnboarding(false);
+      setShowAuthModal(false);
+
+      const isStaff = isAuthorizedAdminEmail(user.email) && user.emailVerified;
+      setAccount({
+        uid: user.uid,
+        email: user.email || '',
+        role: isStaff ? 'admin' : 'user',
+        adminRoleId: isStaff ? 'super_admin' : undefined,
+        paymentStatus: isStaff ? 'paid' : 'unpaid',
+        membershipTier: isStaff ? 'vip' : 'free',
+        freeMessagesUsed: 0,
+        coins: isStaff ? 1000 : 20,
+        referredBy: '',
+        profileCompleted: true,
+        emailVerified: true,
+        suspended: false,
+        preferredLanguage: 'en',
+      });
+
+      if (isStaff) {
+        setAdminUserRecord({
+          uid: user.uid,
+          email: user.email || '',
+          displayName: user.displayName || 'Administrator',
+          roleId: 'super_admin',
+          roleName: 'Super Admin',
+          permissions: DEFAULT_ADMIN_ROLES[0].permissions,
+          isActive: true,
+          requireStepUpAuth: false,
+        });
+        if (window.location.pathname.replace(/\/+$/, '') === '/admin') {
+          setPage('admin');
+        }
+      } else {
+        setAdminUserRecord(null);
+        setMyProfile({
+          uid: user.uid,
+          displayName: user.displayName || (user.email ? user.email.split('@')[0] : 'Member'),
+          age: 25,
+          gender: 'Woman',
+          lookingFor: 'Everyone',
+          city: '',
+          country: '',
+          bio: '',
+          interests: ['Culture'],
+          languages: ['English'],
+          intent: 'Serious Relationship',
+          photoUrl:
+            user.photoURL ||
+            '/assets/aistudio/Cottage_Dating_App_icon-removebg-preview_b4e69f69.png',
+          photos: user.photoURL ? [user.photoURL] : [],
+          verified: true,
+          membershipTier: 'free',
+          isOnline: true,
+          referralCode: user.uid.slice(0, 10),
+          isHidden: false,
+        });
       }
     });
 
@@ -1256,12 +1293,19 @@ function MainApp() {
         isOpen={showAuthModal}
         pendingUser={firebaseUser}
         needsOnboarding={needsOnboarding}
+        unverifiedEmail={unverifiedNoticeEmail}
         settings={settings}
-        onClose={() => setShowAuthModal(false)}
+        onClose={() => {
+          setShowAuthModal(false);
+          setUnverifiedNoticeEmail('');
+        }}
         onCompleted={() => {
           setNeedsOnboarding(false);
+          setUnverifiedNoticeEmail('');
           setShowAuthModal(false);
-          setPage('discover');
+          if (page === 'home') {
+            setPage('discover');
+          }
         }}
       />
 

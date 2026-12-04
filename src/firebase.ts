@@ -1,13 +1,32 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
-import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
-import firebaseConfig from '../firebase-applet-config.json';
+import { localDb } from './utils/localDataStore';
+
+// Firebase configuration (Firebase Authentication only — Firestore intentionally not used)
+const firebaseConfig = {
+  apiKey: 'AIzaSyBSdP9J9cqCWgB1WYQa9nUOjZ7sNgcUngU',
+  authDomain: 'cottagedating.firebaseapp.com',
+  projectId: 'cottagedating',
+  storageBucket: 'cottagedating.firebasestorage.app',
+  messagingSenderId: '373328371597',
+  appId: '1:373328371597:web:31525c2268021ac9f9e7c4',
+};
 
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+// Local reactive store handle used while Firestore is disabled
+export const db = localDb;
+
+let authVerificationInProgress = false;
+export function setAuthVerificationInProgress(value: boolean): void {
+  authVerificationInProgress = value;
+}
+export function isAuthVerificationInProgress(): boolean {
+  return authVerificationInProgress;
+}
 
 export const ADMIN_EMAILS = [
   'sevenjoel326@gmail.com',
@@ -67,18 +86,6 @@ export function handleFirestoreError(
     operationType,
     path,
   };
-  console.error('Firestore Error: ', JSON.stringify(errInfo));
+  console.error('Data Error: ', JSON.stringify(errInfo));
   throw new Error(JSON.stringify(errInfo));
 }
-
-async function testConnection() {
-  try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
-    }
-  }
-}
-
-void testConnection();

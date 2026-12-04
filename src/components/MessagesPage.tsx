@@ -9,7 +9,7 @@ import {
   setDoc,
   updateDoc,
   writeBatch,
-} from 'firebase/firestore';
+} from '../utils/localDataStore';
 import {
   ArrowLeft,
   Ban,

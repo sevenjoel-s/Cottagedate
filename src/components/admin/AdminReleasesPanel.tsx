@@ -5,7 +5,7 @@ import {
   onSnapshot,
   serverTimestamp,
   setDoc,
-} from 'firebase/firestore';
+} from '../../utils/localDataStore';
 import {
   Download,
   Loader2,

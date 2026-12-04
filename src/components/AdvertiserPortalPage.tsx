@@ -8,7 +8,7 @@ import {
   setDoc,
   updateDoc,
   where,
-} from 'firebase/firestore';
+} from '../utils/localDataStore';
 import {
   BarChart3,
   CheckCircle2,

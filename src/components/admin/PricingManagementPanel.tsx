@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { deleteDoc, doc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { deleteDoc, doc, serverTimestamp, setDoc, updateDoc } from '../../utils/localDataStore';
 import {
   History,
   Sparkles,

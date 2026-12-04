@@ -1,4 +1,4 @@
-import type { Timestamp } from 'firebase/firestore';
+import type { Timestamp } from './utils/localDataStore';
 
 export type MembershipTier = 'free' | 'gold' | 'platinum' | 'vip';
 export type PaymentStatus = 'unpaid' | 'pending' | 'paid';

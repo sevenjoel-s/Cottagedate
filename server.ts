@@ -19,22 +19,9 @@ dotenv.config();
 const PORT = 3000;
 const app = express();
 
-// Read Firebase applet configuration (safe public metadata)
-const firebaseConfigPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
-let firebaseProjectId = '';
-let firestoreDatabaseId = '(default)';
-if (fs.existsSync(firebaseConfigPath)) {
-  try {
-    const rawCfg = JSON.parse(fs.readFileSync(firebaseConfigPath, 'utf-8')) as {
-      projectId?: string;
-      firestoreDatabaseId?: string;
-    };
-    firebaseProjectId = rawCfg.projectId || '';
-    firestoreDatabaseId = rawCfg.firestoreDatabaseId || '(default)';
-  } catch {
-    // ignore malformed config
-  }
-}
+// Firebase project configuration (Firebase Authentication only — Firestore disabled)
+const firebaseProjectId = process.env.FIREBASE_PROJECT_ID || 'cottagedating';
+const FIRESTORE_ENABLED = false;
 
 const adminApp =
   firebaseProjectId && firebaseProjectId !== 'remixed-project-id'
@@ -215,12 +202,12 @@ async function fetchFirestoreDoc(
   docPath: string,
   bearerToken?: string
 ): Promise<Record<string, unknown> | null> {
-  if (!firebaseProjectId || firebaseProjectId === 'remixed-project-id') return null;
+  if (!FIRESTORE_ENABLED || !firebaseProjectId || firebaseProjectId === 'remixed-project-id') return null;
   const cleanPath = docPath.replace(/^\/+/, '');
   const segments = cleanPath.split('/').map((s) => encodeURIComponent(s)).join('/');
   const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
     firebaseProjectId
-  )}/databases/${encodeURIComponent(firestoreDatabaseId)}/documents/${segments}`;
+  )}/databases/(default)/documents/${segments}`;
 
   const headers: Record<string, string> = {};
   if (bearerToken) {

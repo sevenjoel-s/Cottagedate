@@ -10,7 +10,7 @@ import {
   setDoc,
   updateDoc,
   where,
-} from 'firebase/firestore';
+} from '../../utils/localDataStore';
 import {
   CheckCircle2,
   Edit3,
