@@ -675,15 +675,7 @@ export const PayPalHostedCheckout: React.FC<PayPalHostedCheckoutProps> = ({
             <div className="rounded-xl border border-stone-200 bg-[#FBF8F5] p-4 space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-semibold text-[#2A1C19]">PayPal Checkout</span>
-                <a
-                  href={paypalLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#B43E46] hover:underline whitespace-nowrap"
-                >
-                  Direct PayPal Link
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
+                <span className="text-[11px] font-medium text-stone-500">Secure Checkout</span>
               </div>
 
               <div

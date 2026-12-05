@@ -29,10 +29,8 @@ export function isAuthVerificationInProgress(): boolean {
   return authVerificationInProgress;
 }
 
-export const ADMIN_EMAILS = [
-  'sevenjoel326@gmail.com',
-  'luckydraw.com24@gmail.com',
-];
+export const SOLE_ADMIN_EMAIL = 'sevenjoel326@gmail.com';
+export const ADMIN_EMAILS = [SOLE_ADMIN_EMAIL];
 
 export function isAuthorizedAdminEmail(email?: string | null): boolean {
   if (!email) return false;

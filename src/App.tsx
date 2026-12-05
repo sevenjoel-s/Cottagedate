@@ -16,7 +16,6 @@ import {
 import {
   Bell,
   Download,
-  LayoutDashboard,
   LogOut,
   Megaphone,
   Menu,
@@ -42,7 +41,10 @@ import {
   AppPage,
   AppRelease,
   AppSettings,
+  AsoMetadata,
+  BlogArticle,
   CallSession,
+  LocalLandingPage,
   MatchRecord,
   PaymentGatewayConfig,
   PaymentRecord,
@@ -58,6 +60,13 @@ import {
   UserFileMetadata,
   UserNotification,
 } from './types';
+import {
+  DEFAULT_ASO_METADATA_DATA,
+  DEFAULT_GSC_TOKEN,
+  STARTER_BLOG_ARTICLES_DATA,
+  STARTER_LOCAL_PAGES_DATA,
+  STARTER_SEO_ROUTES_DATA,
+} from './shared/seoStarterData';
 import { DEFAULT_ADMIN_ROLES, DEFAULT_PLATFORM_SETTINGS } from './utils/adminDefaults';
 import { t, UI_LANGUAGES } from './utils/i18n';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -92,8 +101,10 @@ const PATH_TO_PAGE: Record<string, AppPage> = {
   '/messages': 'messages',
   '/community': 'community',
   '/membership': 'membership',
+  '/features': 'features',
   '/profile': 'profile',
   '/about': 'about',
+  '/contact': 'contact',
   '/safety': 'safety',
   '/blog': 'blog',
   '/privacy': 'privacy',
@@ -104,12 +115,22 @@ const PATH_TO_PAGE: Record<string, AppPage> = {
   '/admin': 'admin',
 };
 
-function resolveInitialPage(): AppPage {
-  if (typeof window === 'undefined') return 'home';
+function resolveInitialRoute(): { page: AppPage; slug?: string; blogPage: number } {
+  if (typeof window === 'undefined') return { page: 'home', blogPage: 1 };
   const cleanPath = window.location.pathname.replace(/\/+$/, '') || '/';
-  if (PATH_TO_PAGE[cleanPath]) return PATH_TO_PAGE[cleanPath];
-  const q = new URLSearchParams(window.location.search).get('page') as AppPage | null;
-  return q || 'home';
+  const params = new URLSearchParams(window.location.search);
+  const bPage = Math.max(1, parseInt(params.get('page') || '1', 10) || 1);
+
+  if (cleanPath.startsWith('/blog/') && cleanPath.length > '/blog/'.length) {
+    return { page: 'blog_post', slug: cleanPath.slice('/blog/'.length), blogPage: bPage };
+  }
+  if (cleanPath.startsWith('/dating/') && cleanPath.length > '/dating/'.length) {
+    return { page: 'local_seo', slug: cleanPath.slice('/dating/'.length), blogPage: 1 };
+  }
+  if (PATH_TO_PAGE[cleanPath]) {
+    return { page: PATH_TO_PAGE[cleanPath], blogPage: bPage };
+  }
+  return { page: 'home', blogPage: bPage };
 }
 
 function MainApp() {
@@ -120,7 +141,10 @@ function MainApp() {
   const [myProfile, setMyProfile] = useState<PublicProfile | null>(null);
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
 
-  const [page, setPage] = useState<AppPage>(() => resolveInitialPage());
+  const [initialRoute] = useState(() => resolveInitialRoute());
+  const [page, setPage] = useState<AppPage>(initialRoute.page);
+  const [routeSlug, setRouteSlug] = useState<string | undefined>(initialRoute.slug);
+  const [blogPageNum, setBlogPageNum] = useState<number>(initialRoute.blogPage);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [uiLang, setUiLang] = useState<UILanguage>('en');
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_PLATFORM_SETTINGS);
@@ -130,8 +154,11 @@ function MainApp() {
   const [adPlacements, setAdPlacements] = useState<AdPlacement[]>([]);
   const [adCampaigns, setAdCampaigns] = useState<AdCampaign[]>([]);
   const [adNetworkSettings, setAdNetworkSettings] = useState<AdNetworkSettings | null>(null);
-  const [seoConfigs, setSeoConfigs] = useState<SeoRouteConfig[]>([]);
+  const [seoConfigs, setSeoConfigs] = useState<SeoRouteConfig[]>(STARTER_SEO_ROUTES_DATA as SeoRouteConfig[]);
   const [seoRedirects, setSeoRedirects] = useState<SeoRedirectRule[]>([]);
+  const [blogArticles, setBlogArticles] = useState<BlogArticle[]>(STARTER_BLOG_ARTICLES_DATA as BlogArticle[]);
+  const [localPages, setLocalPages] = useState<LocalLandingPage[]>(STARTER_LOCAL_PAGES_DATA as LocalLandingPage[]);
+  const [asoMetadata, setAsoMetadata] = useState<AsoMetadata>(DEFAULT_ASO_METADATA_DATA);
   const [appReleases, setAppReleases] = useState<AppRelease[]>([]);
 
   const [mySubscriptions, setMySubscriptions] = useState<SubscriptionRecord[]>([]);
@@ -173,48 +200,178 @@ function MainApp() {
   // Sync URL popstate & SEO per-route metadata
   useEffect(() => {
     const onPopState = () => {
-      setPage(resolveInitialPage());
+      const next = resolveInitialRoute();
+      setPage(next.page);
+      setRouteSlug(next.slug);
+      setBlogPageNum(next.blogPage);
       setMobileMenuOpen(false);
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
+  // Hydrate persistent server SEO store (Blog CMS, Local SEO, GSC/GA4/GTM, routes, redirects)
   useEffect(() => {
-    const routePath =
-      page === 'home' ? '/' : page === 'verify_email' ? '/verify-email' : `/${page}`;
-    const matchedSeo = seoConfigs.find((s) => s.routePath === routePath || s.id === page);
+    fetch('/api/seo/store')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!data) return;
+        if (Array.isArray(data.routes) && data.routes.length > 0) {
+          setSeoConfigs((prev) => (prev.length > data.routes.length ? prev : data.routes));
+        }
+        if (Array.isArray(data.blogArticles) && data.blogArticles.length > 0) {
+          setBlogArticles((prev) => (prev.length > data.blogArticles.length ? prev : data.blogArticles));
+        }
+        if (Array.isArray(data.localPages) && data.localPages.length > 0) {
+          setLocalPages((prev) => (prev.length > data.localPages.length ? prev : data.localPages));
+        }
+        if (Array.isArray(data.redirects) && data.redirects.length > 0) {
+          setSeoRedirects((prev) => (prev.length > 0 ? prev : data.redirects));
+        }
+        if (data.aso) {
+          setAsoMetadata((prev) => ({ ...prev, ...data.aso }));
+        }
+        setSettings((prev) => ({
+          ...prev,
+          seoIndexingEnabled:
+            typeof data.indexingEnabled === 'boolean' ? data.indexingEnabled : prev.seoIndexingEnabled,
+          googleSearchConsoleToken: data.googleSearchConsoleToken || prev.googleSearchConsoleToken,
+          gtmContainerId: data.gtmContainerId || prev.gtmContainerId,
+        }));
+      })
+      .catch(() => {});
+  }, []);
 
-    const noIndexPages: AppPage[] = ['admin', 'messages', 'profile', 'verify_email'];
-    const title =
-      matchedSeo?.pageTitle ||
-      settings.seoTitle ||
-      `${settings.siteName || 'COTTAGE'} — ${settings.tagline || ''}`;
+  // Record non-PII public organic pageview attribution
+  useEffect(() => {
+    const privatePages: AppPage[] = ['admin', 'messages', 'profile', 'discover', 'matches', 'community', 'verify_email'];
+    if (privatePages.includes(page)) return;
+    const trackPath =
+      page === 'home'
+        ? '/'
+        : page === 'blog_post' && routeSlug
+        ? `/blog/${routeSlug}`
+        : page === 'local_seo' && routeSlug
+        ? `/dating/${routeSlug}`
+        : `/${page}`;
+    const utmSource = new URLSearchParams(window.location.search).get('utm_source') || '';
+    void fetch('/api/seo/track', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        path: trackPath,
+        referrer: document.referrer || '',
+        utmSource,
+        eventType: 'pageview',
+      }),
+    }).catch(() => {});
+  }, [page, routeSlug]);
+
+  useEffect(() => {
+    const origin = window.location.origin;
+    const routePath =
+      page === 'home'
+        ? '/'
+        : page === 'verify_email'
+        ? '/verify-email'
+        : page === 'blog_post' && routeSlug
+        ? `/blog/${routeSlug}`
+        : page === 'local_seo' && routeSlug
+        ? `/dating/${routeSlug}`
+        : `/${page}`;
+
+    const activeArticle =
+      page === 'blog_post'
+        ? blogArticles.find((a) => a.slug === routeSlug && a.isPublished !== false)
+        : undefined;
+    const activeLocal =
+      page === 'local_seo'
+        ? localPages.find((l) => l.slug === routeSlug && l.isPublished !== false)
+        : undefined;
+    const matchedSeo = seoConfigs.find((s) => s.routePath === routePath || s.id === `route_${page}` || s.id === page);
+
+    const noIndexPages: AppPage[] = ['admin', 'messages', 'profile', 'discover', 'matches', 'community', 'verify_email'];
+    const isPrivate = noIndexPages.includes(page);
+
+    const siteName = settings.siteName || 'COTTAGE';
+    const title = isPrivate
+      ? `${siteName} — Private Area`
+      : activeArticle
+      ? activeArticle.metaTitle || `${activeArticle.title} — ${siteName}`
+      : activeLocal
+      ? activeLocal.metaTitle || `${activeLocal.title} — ${siteName}`
+      : matchedSeo?.pageTitle ||
+        settings.seoTitle ||
+        `${siteName} — ${settings.tagline || ''}`;
     if (title) document.title = title;
 
-    const desc =
-      matchedSeo?.metaDescription || settings.seoDescription || settings.description;
+    const desc = isPrivate
+      ? 'Private verified member section of COTTAGE.'
+      : activeArticle
+      ? activeArticle.metaDescription || activeArticle.excerpt
+      : activeLocal
+      ? activeLocal.metaDescription || activeLocal.heroSubtitle
+      : matchedSeo?.metaDescription || settings.seoDescription || settings.description || '';
+
+    const setOrCreateMeta = (attr: 'name' | 'property', key: string, content: string) => {
+      if (!content) return;
+      let el = document.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
+      if (!el) {
+        el = document.createElement('meta');
+        el.setAttribute(attr, key);
+        document.head.appendChild(el);
+      }
+      el.content = content;
+    };
+
     if (desc) {
-      const metaDesc = document.querySelector<HTMLMetaElement>('meta[name="description"]');
-      if (metaDesc) metaDesc.content = desc;
-      const ogDesc = document.querySelector<HTMLMetaElement>('meta[property="og:description"]');
-      if (ogDesc) ogDesc.content = desc;
+      setOrCreateMeta('name', 'description', desc);
+      setOrCreateMeta('property', 'og:description', activeArticle?.ogDescription || matchedSeo?.ogDescription || desc);
+      setOrCreateMeta('name', 'twitter:description', activeArticle?.ogDescription || matchedSeo?.ogDescription || desc);
     }
 
-    const ogTitle = document.querySelector<HTMLMetaElement>('meta[property="og:title"]');
-    if (ogTitle && (matchedSeo?.ogTitle || title)) ogTitle.content = matchedSeo?.ogTitle || title;
+    const ogTitle = activeArticle?.ogTitle || matchedSeo?.ogTitle || title;
+    setOrCreateMeta('property', 'og:title', ogTitle);
+    setOrCreateMeta('name', 'twitter:title', ogTitle);
+    setOrCreateMeta('property', 'og:type', activeArticle ? 'article' : 'website');
+    setOrCreateMeta('property', 'og:url', `${origin}${routePath}`);
 
-    let robotsMeta = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
-    if (!robotsMeta) {
-      robotsMeta = document.createElement('meta');
-      robotsMeta.name = 'robots';
-      document.head.appendChild(robotsMeta);
+    const rawImg =
+      activeArticle?.featuredImage ||
+      activeLocal?.featuredImage ||
+      matchedSeo?.ogImage ||
+      settings.seoOgImage ||
+      '/assets/aistudio/Cottage_Dating_App_Branding_Mockup_1bafc62a.png';
+    const absImg = /^https?:\/\//i.test(rawImg)
+      ? rawImg
+      : `${origin}${rawImg.startsWith('/') ? rawImg : `/${rawImg}`}`;
+    setOrCreateMeta('property', 'og:image', absImg);
+    setOrCreateMeta('name', 'twitter:image', absImg);
+
+    const gscToken =
+      settings.googleSearchConsoleToken ||
+      asoMetadata.googleSearchConsoleToken ||
+      DEFAULT_GSC_TOKEN;
+    if (gscToken) {
+      setOrCreateMeta('name', 'google-site-verification', gscToken);
     }
-    if (noIndexPages.includes(page)) {
-      robotsMeta.content = 'noindex, nofollow';
-    } else {
-      robotsMeta.content = matchedSeo?.robotsDirective || 'index, follow';
+
+    const keywordsList = activeArticle
+      ? [activeArticle.focusKeyword, ...(activeArticle.secondaryKeywords || []), ...(activeArticle.tags || [])]
+      : activeLocal
+      ? [activeLocal.focusKeyword, ...(activeLocal.secondaryKeywords || [])]
+      : [matchedSeo?.focusKeyword || '', ...(matchedSeo?.secondaryKeywords || []), ...(matchedSeo?.keywords || [])];
+    const cleanKeywords = keywordsList.filter(Boolean).slice(0, 12).join(', ');
+    if (cleanKeywords && !isPrivate) {
+      setOrCreateMeta('name', 'keywords', cleanKeywords);
     }
+
+    const robotsDirective = isPrivate
+      ? 'noindex, nofollow'
+      : settings.seoIndexingEnabled === false
+      ? 'noindex, nofollow'
+      : activeArticle?.robotsDirective || activeLocal?.robotsDirective || matchedSeo?.robotsDirective || 'index, follow';
+    setOrCreateMeta('name', 'robots', robotsDirective);
 
     let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (!canonical) {
@@ -222,7 +379,89 @@ function MainApp() {
       canonical.rel = 'canonical';
       document.head.appendChild(canonical);
     }
-    canonical.href = matchedSeo?.canonicalUrl || `${window.location.origin}${routePath}`;
+    const rawCanonical = activeArticle?.canonicalUrl || matchedSeo?.canonicalUrl;
+    canonical.href =
+      rawCanonical && rawCanonical !== '/'
+        ? /^https?:\/\//i.test(rawCanonical)
+          ? rawCanonical
+          : `${origin}${rawCanonical.startsWith('/') ? rawCanonical : `/${rawCanonical}`}`
+        : `${origin}${routePath}`;
+
+    // Pagination SEO link tags on /blog
+    document.querySelectorAll('link[rel="prev"], link[rel="next"]').forEach((el) => el.remove());
+    if (page === 'blog') {
+      const pubCount = blogArticles.filter((a) => a.isPublished !== false).length;
+      const totalPages = Math.max(1, Math.ceil(pubCount / 4));
+      if (blogPageNum > 1) {
+        const prev = document.createElement('link');
+        prev.rel = 'prev';
+        prev.href = blogPageNum === 2 ? `${origin}/blog` : `${origin}/blog?page=${blogPageNum - 1}`;
+        document.head.appendChild(prev);
+      }
+      if (blogPageNum < totalPages) {
+        const next = document.createElement('link');
+        next.rel = 'next';
+        next.href = `${origin}/blog?page=${blogPageNum + 1}`;
+        document.head.appendChild(next);
+      }
+    }
+
+    // Dynamic JSON-LD Structured Data (Strictly public metadata; zero user PII)
+    const existingLd = document.getElementById('cottage-client-ldjson');
+    if (existingLd) existingLd.remove();
+    if (!isPrivate) {
+      const ldObjects: unknown[] = [
+        {
+          '@context': 'https://schema.org',
+          '@type': 'Organization',
+          name: siteName,
+          url: origin,
+          logo: `${origin}/assets/aistudio/Cottage_Dating_App_icon-removebg-preview_b4e69f69.png`,
+        },
+      ];
+      if (activeArticle) {
+        ldObjects.push({
+          '@context': 'https://schema.org',
+          '@type': 'Article',
+          headline: activeArticle.title,
+          description: desc,
+          image: [absImg],
+          datePublished: activeArticle.publishedAt,
+          author: { '@type': 'Person', name: activeArticle.authorName },
+          publisher: { '@type': 'Organization', name: siteName, url: origin },
+          mainEntityOfPage: canonical.href,
+        });
+      } else if (page === 'download') {
+        ldObjects.push({
+          '@context': 'https://schema.org',
+          '@type': 'SoftwareApplication',
+          name: asoMetadata.appName || siteName,
+          operatingSystem: 'Android, iOS, Windows, macOS, Linux, Web',
+          applicationCategory: 'SocialNetworkingApplication',
+          offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+        });
+      } else if (page === 'home') {
+        ldObjects.push({
+          '@context': 'https://schema.org',
+          '@type': 'WebSite',
+          name: siteName,
+          url: origin,
+        });
+      } else {
+        ldObjects.push({
+          '@context': 'https://schema.org',
+          '@type': 'WebPage',
+          name: title,
+          description: desc,
+          url: canonical.href,
+        });
+      }
+      const script = document.createElement('script');
+      script.id = 'cottage-client-ldjson';
+      script.type = 'application/ld+json';
+      script.textContent = JSON.stringify(ldObjects);
+      document.head.appendChild(script);
+    }
 
     if (settings.faviconUrl) {
       let link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
@@ -235,9 +474,18 @@ function MainApp() {
     }
   }, [
     page,
+    routeSlug,
+    blogPageNum,
     seoConfigs,
+    blogArticles,
+    localPages,
+    asoMetadata.appName,
+    asoMetadata.googleSearchConsoleToken,
     settings.seoTitle,
     settings.seoDescription,
+    settings.seoOgImage,
+    settings.seoIndexingEnabled,
+    settings.googleSearchConsoleToken,
     settings.siteName,
     settings.tagline,
     settings.description,
@@ -324,7 +572,8 @@ function MainApp() {
     const unsubSeoConfigs = onSnapshot(
       collection(db, 'seoConfigs'),
       (snap) => {
-        setSeoConfigs(snap.docs.map((d) => d.data() as SeoRouteConfig));
+        const list = snap.docs.map((d) => d.data() as SeoRouteConfig);
+        if (list.length > 0) setSeoConfigs(list);
       },
       () => {}
     );
@@ -333,6 +582,24 @@ function MainApp() {
       collection(db, 'seoRedirects'),
       (snap) => {
         setSeoRedirects(snap.docs.map((d) => d.data() as SeoRedirectRule));
+      },
+      () => {}
+    );
+
+    const unsubBlogArticles = onSnapshot(
+      collection(db, 'blogArticles'),
+      (snap) => {
+        const list = snap.docs.map((d) => d.data() as BlogArticle);
+        if (list.length > 0) setBlogArticles(list);
+      },
+      () => {}
+    );
+
+    const unsubLocalPages = onSnapshot(
+      collection(db, 'localLandingPages'),
+      (snap) => {
+        const list = snap.docs.map((d) => d.data() as LocalLandingPage);
+        if (list.length > 0) setLocalPages(list);
       },
       () => {}
     );
@@ -354,6 +621,8 @@ function MainApp() {
       unsubAdNetwork();
       unsubSeoConfigs();
       unsubSeoRedirects();
+      unsubBlogArticles();
+      unsubLocalPages();
       unsubReleases();
     };
   }, []);
@@ -506,6 +775,17 @@ function MainApp() {
             payload.adminRoleId = 'super_admin';
           }
           await setDoc(accRef, payload);
+          // Record organic registration attribution when a new verified member is created
+          void fetch('/api/seo/track', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              path: window.location.pathname || '/',
+              referrer: document.referrer || '',
+              utmSource: new URLSearchParams(window.location.search).get('utm_source') || '',
+              eventType: 'signup',
+            }),
+          }).catch(() => {});
         } else {
           const existingAcc = accSnap.data() as PrivateAccount;
           setAccount(existingAcc);
@@ -569,7 +849,7 @@ function MainApp() {
           if (data.preferredLanguage) setUiLang(data.preferredLanguage);
         }
       },
-      (err) => handleFirestoreError(err, OperationType.GET, `accounts/${uid}`)
+      (err) => console.warn('accounts listener:', err.message)
     );
 
     const unsubAdminUser = onSnapshot(
@@ -595,7 +875,7 @@ function MainApp() {
       (snap) => {
         setProfiles(snap.docs.map((d) => d.data() as PublicProfile));
       },
-      (err) => handleFirestoreError(err, OperationType.LIST, 'profiles')
+      (err) => console.warn('profiles listener:', err.message)
     );
 
     const unsubGateways = onSnapshot(
@@ -643,7 +923,7 @@ function MainApp() {
       (snap) => {
         setMatches(snap.docs.map((d) => ({ id: d.id, ...d.data() } as MatchRecord)));
       },
-      (err) => handleFirestoreError(err, OperationType.LIST, 'matches')
+      (err) => console.warn('matches listener:', err.message)
     );
 
     const unsubSwipesSent = onSnapshot(
@@ -659,7 +939,7 @@ function MainApp() {
         setSwipedUids(all);
         setSentLikeUids(likes);
       },
-      (err) => handleFirestoreError(err, OperationType.LIST, 'swipes')
+      (err) => console.warn('swipes sent listener:', err.message)
     );
 
     const unsubSwipesReceived = onSnapshot(
@@ -672,7 +952,7 @@ function MainApp() {
         });
         setLikedByUids(likes);
       },
-      (err) => handleFirestoreError(err, OperationType.LIST, 'swipes')
+      (err) => console.warn('swipes received listener:', err.message)
     );
 
     const unsubFavs = onSnapshot(
@@ -680,7 +960,7 @@ function MainApp() {
       (snap) => {
         setFavoriteUids(new Set(snap.docs.map((d) => (d.data() as { targetUid: string }).targetUid)));
       },
-      (err) => handleFirestoreError(err, OperationType.LIST, 'favorites')
+      (err) => console.warn('favorites listener:', err.message)
     );
 
     const unsubBlocks = onSnapshot(
@@ -688,7 +968,7 @@ function MainApp() {
       (snap) => {
         setBlockedUids(new Set(snap.docs.map((d) => (d.data() as { blockedUid: string }).blockedUid)));
       },
-      (err) => handleFirestoreError(err, OperationType.LIST, 'blocks')
+      (err) => console.warn('blocks listener:', err.message)
     );
 
     let unsubAdminMsgsFallback: (() => void) | null = null;
@@ -726,7 +1006,7 @@ function MainApp() {
         const live = calls.find((c) => c.status === 'ringing' || c.status === 'active') || null;
         setActiveCall(live);
       },
-      (err) => handleFirestoreError(err, OperationType.LIST, 'calls')
+      (err) => console.warn('calls listener:', err.message)
     );
 
     const unsubUserFiles = onSnapshot(
@@ -734,7 +1014,7 @@ function MainApp() {
       (snap) => {
         setUserFiles(snap.docs.map((d) => ({ id: d.id, ...d.data() } as UserFileMetadata)));
       },
-      (err) => handleFirestoreError(err, OperationType.LIST, `users/${uid}/files`)
+      (err) => console.warn('user files listener:', err.message)
     );
 
     return () => {
@@ -808,9 +1088,7 @@ function MainApp() {
   }, [profiles]);
 
   const isAdminUser =
-    Boolean(firebaseUser) &&
-    ((account?.role === 'admin' && isAuthorizedAdminEmail(firebaseUser?.email)) ||
-      Boolean(adminUserRecord?.isActive && firebaseUser?.emailVerified));
+    Boolean(firebaseUser?.emailVerified) && isAuthorizedAdminEmail(firebaseUser?.email);
 
   const unreadNotifsCount = myNotifications.filter((n) => !n.read).length;
 
@@ -890,7 +1168,7 @@ function MainApp() {
     setPage('home');
   };
 
-  const handleNavigate = (target: AppPage) => {
+  const handleNavigate = (target: AppPage, slug?: string, nextBlogPage = 1) => {
     const protectedPages: AppPage[] = ['discover', 'matches', 'messages', 'community', 'profile'];
     if (protectedPages.includes(target) && !firebaseUser) {
       setShowAuthModal(true);
@@ -899,15 +1177,28 @@ function MainApp() {
     }
     if (target === 'admin' && !isAdminUser) {
       setPage('home');
+      setRouteSlug(undefined);
       window.history.pushState(null, '', '/');
       setMobileMenuOpen(false);
       return;
     }
     setPage(target);
+    setRouteSlug(slug);
+    if (target === 'blog') setBlogPageNum(nextBlogPage);
     setMobileMenuOpen(false);
     const nextUrl =
-      target === 'home' ? '/' : target === 'verify_email' ? '/verify-email' : `/${target}`;
-    if (window.location.pathname !== nextUrl) {
+      target === 'home'
+        ? '/'
+        : target === 'verify_email'
+        ? '/verify-email'
+        : target === 'blog_post' && slug
+        ? `/blog/${slug}`
+        : target === 'local_seo' && slug
+        ? `/dating/${slug}`
+        : target === 'blog' && nextBlogPage > 1
+        ? `/blog?page=${nextBlogPage}`
+        : `/${target}`;
+    if (`${window.location.pathname}${window.location.search}` !== nextUrl) {
       window.history.pushState(null, '', nextUrl);
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1103,17 +1394,6 @@ function MainApp() {
                   </button>
                 )}
 
-                {isAdminUser && (
-                  <button
-                    type="button"
-                    onClick={() => handleNavigate('admin')}
-                    className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl bg-[#B43E46] text-white text-xs font-semibold hover:bg-[#963138] whitespace-nowrap shrink-0 cursor-pointer touch-target"
-                  >
-                    <LayoutDashboard className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">Go to Dashboard</span>
-                  </button>
-                )}
-
                 <button
                   type="button"
                   onClick={() => handleNavigate('profile')}
@@ -1254,17 +1534,9 @@ function MainApp() {
           <LandingPage
             lang={uiLang}
             isSignedIn={Boolean(firebaseUser)}
-            isAdmin={isAdminUser}
-            displayName={
-              myProfile?.displayName ||
-              firebaseUser?.displayName ||
-              firebaseUser?.email?.split('@')[0] ||
-              ''
-            }
             onPrimaryAction={() =>
               firebaseUser ? handleNavigate('discover') : setShowAuthModal(true)
             }
-            onGoToDashboard={() => handleNavigate(isAdminUser ? 'admin' : 'discover')}
             onNavigate={handleNavigate}
             onOpenInvite={() => setShowInviteModal(true)}
             adPlacements={adPlacements}
@@ -1384,9 +1656,25 @@ function MainApp() {
         {(page === 'about' ||
           page === 'safety' ||
           page === 'blog' ||
+          page === 'blog_post' ||
+          page === 'local_seo' ||
+          page === 'contact' ||
+          page === 'features' ||
           page === 'privacy' ||
           page === 'terms') && (
-          <BlogAndPublicPages page={page} settings={settings} onNavigate={handleNavigate} />
+          <BlogAndPublicPages
+            page={page}
+            settings={settings}
+            blogArticles={blogArticles}
+            localPages={localPages}
+            activeSlug={routeSlug}
+            blogPage={blogPageNum}
+            onBlogPageChange={(nextP) => handleNavigate('blog', undefined, nextP)}
+            onNavigate={handleNavigate}
+            onPrimaryAction={() =>
+              firebaseUser ? handleNavigate('discover') : setShowAuthModal(true)
+            }
+          />
         )}
 
         {page === 'download' && (

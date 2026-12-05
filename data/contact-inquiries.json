@@ -1,0 +1,10 @@
+[
+  {
+    "id": "inq_1796459606470_7mvobp",
+    "name": "Test User",
+    "email": "test@example.com",
+    "topic": "General Support",
+    "message": "Testing contact endpoint verification.",
+    "createdAt": "2026-12-05T08:33:26.470Z"
+  }
+]

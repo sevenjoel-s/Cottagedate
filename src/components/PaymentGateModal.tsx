@@ -1,6 +1,6 @@
 import React from 'react';
 import { CreditCard, Lock, X } from 'lucide-react';
-import { AppSettings, PaymentGatewayConfig, PricingPlan, PrivateAccount } from '../types';
+import { AppSettings, CurrencyCode, PaymentGatewayConfig, PricingPlan, PrivateAccount } from '../types';
 import { PayPalHostedCheckout } from './PayPalHostedCheckout';
 
 interface PersistentPaymentBarProps {
@@ -62,6 +62,8 @@ interface PaymentGateModalProps {
   settings: AppSettings;
   plans: PricingPlan[];
   gateways: PaymentGatewayConfig[];
+  initialPlanId?: string;
+  initialCurrency?: CurrencyCode;
   onClose: () => void;
 }
 
@@ -73,6 +75,8 @@ export const PaymentGateModal: React.FC<PaymentGateModalProps> = ({
   settings,
   plans,
   gateways,
+  initialPlanId,
+  initialCurrency,
   onClose,
 }) => {
   if (!isOpen || !account || account.role === 'admin') return null;
@@ -103,14 +107,18 @@ export const PaymentGateModal: React.FC<PaymentGateModalProps> = ({
           <h2 className="text-xl font-bold text-[#2A1C19]">
             {reason === 'chat_limit'
               ? 'Unlock Unlimited Messaging & Voice/Video Calls'
+              : reason === 'upgrade'
+              ? 'Complete Your Membership Checkout'
               : 'Choose Free Plan or Upgrade Anytime'}
           </h2>
           <p className="text-sm text-stone-600">
             {reason === 'chat_limit'
               ? `You have sent ${account.freeMessagesUsed} of ${limit} free messages on the Free Plan. Upgrade below to continue chatting.`
+              : reason === 'upgrade'
+              ? 'Complete checkout with PayPal or your preferred payment gateway below to activate your plan.'
               : `Welcome! You can stay on the Free Plan ($0/month with ${remainingFree} free messages left) or upgrade below for unlimited global chat, translation, and calls.`}
           </p>
-          {reason !== 'chat_limit' && remainingFree > 0 && (
+          {reason === 'verified' && remainingFree > 0 && (
             <div className="pt-1">
               <button
                 type="button"
@@ -129,6 +137,8 @@ export const PaymentGateModal: React.FC<PaymentGateModalProps> = ({
           settings={settings}
           plans={plans}
           gateways={gateways}
+          selectedPlanId={initialPlanId}
+          selectedCurrency={initialCurrency}
           onContinueFree={onClose}
         />
       </div>

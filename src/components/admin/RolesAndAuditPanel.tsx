@@ -10,9 +10,8 @@ import {
   Search,
   ShieldCheck,
   Trash2,
-  UserCheck,
 } from 'lucide-react';
-import { db, handleFirestoreError, OperationType } from '../../firebase';
+import { db, handleFirestoreError, OperationType, SOLE_ADMIN_EMAIL } from '../../firebase';
 import {
   AdminPermission,
   AdminRole,
@@ -63,13 +62,6 @@ export const RolesAndAuditPanel: React.FC<RolesAndAuditPanelProps> = ({
     isSystem: boolean;
   } | null>(null);
   const [isNewRole, setIsNewRole] = useState(false);
-
-  // Admin User Assignment Form
-  const [assignUid, setAssignUid] = useState('');
-  const [assignEmail, setAssignEmail] = useState('');
-  const [assignName, setAssignName] = useState('');
-  const [assignRoleId, setAssignRoleId] = useState('moderator');
-  const [assignStepUp, setAssignStepUp] = useState(true);
 
   // Audit log filters
   const [auditSearch, setAuditSearch] = useState('');
@@ -162,65 +154,7 @@ export const RolesAndAuditPanel: React.FC<RolesAndAuditPanelProps> = ({
     }
   };
 
-  const handleAssignAdminUser = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!canManageRoles) return;
-    const cleanUid = assignUid.trim();
-    if (!/^[a-zA-Z0-9_-]{4,128}$/.test(cleanUid)) {
-      onNotify('error', 'Enter a valid Firebase User UID (alphanumeric/dash/underscore).');
-      return;
-    }
-    const roleObj = effectiveRoles.find((r) => r.id === assignRoleId);
-    if (!roleObj) {
-      onNotify('error', 'Select a valid role.');
-      return;
-    }
 
-    setConfirmState({
-      open: true,
-      title: `Grant ${roleObj.name} Access?`,
-      description: `${assignEmail.trim()} (UID: ${cleanUid}) will receive ${roleObj.permissions.length} administrative permissions.`,
-      confirmLabel: 'Assign Role',
-      requirePhrase: 'GRANT ADMIN',
-      onConfirm: async () => {
-        try {
-          await setDoc(doc(db, 'adminUsers', cleanUid), {
-            uid: cleanUid,
-            email: assignEmail.trim().toLowerCase(),
-            displayName: assignName.trim() || assignEmail.trim().split('@')[0],
-            roleId: roleObj.id,
-            roleName: roleObj.name,
-            permissions: roleObj.permissions,
-            isActive: true,
-            requireStepUpAuth: assignStepUp,
-            assignedBy: adminEmail,
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-          });
-
-          await recordAuditLog({
-            actorUid: adminUid,
-            actorEmail: adminEmail,
-            actorRole: adminRoleName,
-            action: 'ASSIGN_ADMIN_USER',
-            targetType: 'adminUser',
-            targetId: cleanUid,
-            summary: `Assigned ${roleObj.name} to ${assignEmail.trim()}`,
-            newValue: { roleId: roleObj.id, permissions: roleObj.permissions },
-          });
-
-          onNotify('success', `Assigned ${roleObj.name} to ${assignEmail.trim()}.`);
-          setAssignUid('');
-          setAssignEmail('');
-          setAssignName('');
-          setConfirmState(null);
-        } catch (err) {
-          onNotify('error', 'Could not assign admin user.');
-          handleFirestoreError(err, OperationType.WRITE, `adminUsers/${cleanUid}`);
-        }
-      },
-    });
-  };
 
   const filteredLogs = useMemo(() => {
     const q = auditSearch.trim().toLowerCase();
@@ -539,99 +473,36 @@ export const RolesAndAuditPanel: React.FC<RolesAndAuditPanelProps> = ({
         </div>
       )}
 
-      {/* SUBVIEW 2: Admin Staff Assignments */}
+      {/* SUBVIEW 2: Sole Administrator Enforcement */}
       {subView === 'admins' && canManageRoles && (
         <div className="grid lg:grid-cols-12 gap-6">
-          <form
-            onSubmit={handleAssignAdminUser}
-            className="lg:col-span-5 bg-white dark:bg-[#2A1C19] border border-stone-200 dark:border-white/10 rounded-2xl p-6 space-y-4 h-fit"
-          >
+          <div className="lg:col-span-5 bg-white dark:bg-[#2A1C19] border border-stone-200 dark:border-white/10 rounded-2xl p-6 space-y-3 h-fit">
             <div className="flex items-center gap-2">
               <KeyRound className="w-4 h-4 text-[#B43E46]" />
               <h3 className="font-bold text-sm text-[#2A1C19] dark:text-white">
-                Assign Administrative Staff
+                Sole Administrator Policy
               </h3>
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-stone-700 dark:text-stone-200 mb-1">
-                Firebase User UID
-              </label>
-              <input
-                type="text"
-                required
-                value={assignUid}
-                onChange={(e) => setAssignUid(e.target.value)}
-                placeholder="Paste verified user UID"
-                className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm font-mono"
-              />
+            <p className="text-xs text-stone-600 dark:text-stone-300 leading-relaxed">
+              Administrative access on COTTAGE is locked exclusively to the verified owner account:
+            </p>
+            <div className="p-3.5 rounded-xl bg-[#FBF8F5] dark:bg-[#1A1210] border border-[#B43E46]/30 text-xs">
+              <div className="font-bold text-[#B43E46] dark:text-[#F4A259]">{SOLE_ADMIN_EMAIL}</div>
+              <div className="text-stone-500 mt-0.5">Role: Super Admin · Verified Email Required</div>
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-stone-700 dark:text-stone-200 mb-1">
-                Verified Email
-              </label>
-              <input
-                type="email"
-                required
-                value={assignEmail}
-                onChange={(e) => setAssignEmail(e.target.value)}
-                placeholder="staff@cottage.app"
-                className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-stone-700 dark:text-stone-200 mb-1">
-                Display Name
-              </label>
-              <input
-                type="text"
-                value={assignName}
-                onChange={(e) => setAssignName(e.target.value)}
-                placeholder="e.g. Selamawit K."
-                className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-stone-700 dark:text-stone-200 mb-1">
-                RBAC Role
-              </label>
-              <select
-                value={assignRoleId}
-                onChange={(e) => setAssignRoleId(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-sm"
-              >
-                {effectiveRoles.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.name} ({r.permissions.length} perms)
-                  </option>
-                ))}
-              </select>
-            </div>
-            <label className="flex items-center gap-2 text-xs font-medium text-stone-700 dark:text-stone-200 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={assignStepUp}
-                onChange={(e) => setAssignStepUp(e.target.checked)}
-                className="accent-[#B43E46]"
-              />
-              Require step-up phrase verification for sensitive actions
-            </label>
-            <button
-              type="submit"
-              className="w-full py-2.5 rounded-xl bg-[#B43E46] text-white text-xs font-semibold hover:bg-[#963138] inline-flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <UserCheck className="w-4 h-4" />
-              Grant Admin Role
-            </button>
-          </form>
+            <p className="text-[11px] text-stone-500">
+              Third-party admin delegation is disabled by platform policy.
+            </p>
+          </div>
 
           <div className="lg:col-span-7 bg-white dark:bg-[#2A1C19] border border-stone-200 dark:border-white/10 rounded-2xl p-6 space-y-4">
             <h3 className="font-bold text-sm text-[#2A1C19] dark:text-white">
-              Authorized Admin Accounts
+              Legacy / Delegated Admin Entries ({adminUsers.length})
             </h3>
             <div className="space-y-3">
               {adminUsers.length === 0 ? (
                 <p className="text-xs text-stone-500">
-                  Only Bootstrap Super Admins are currently active. Add delegated Finance, Moderator, Support, or SEO roles on the left.
+                  No secondary admin entries exist. Only {SOLE_ADMIN_EMAIL} has administrative access.
                 </p>
               ) : (
                 adminUsers.map((au) => (
@@ -645,8 +516,7 @@ export const RolesAndAuditPanel: React.FC<RolesAndAuditPanelProps> = ({
                         <span className="text-[#B43E46] dark:text-[#F4A259]">{au.roleName}</span>
                       </div>
                       <div className="text-xs text-stone-500">
-                        {au.email} · UID: <span className="font-mono">{au.uid}</span> ·{' '}
-                        {au.isActive ? 'Active' : 'Disabled'}
+                        {au.email} · UID: <span className="font-mono">{au.uid}</span> · Revoked by Sole Admin Policy
                       </div>
                     </div>
                     <button
@@ -654,11 +524,10 @@ export const RolesAndAuditPanel: React.FC<RolesAndAuditPanelProps> = ({
                       onClick={() =>
                         setConfirmState({
                           open: true,
-                          title: `Revoke Admin Access for ${au.email}?`,
-                          description: 'This user will immediately lose all admin permissions.',
-                          confirmLabel: 'Revoke Access',
+                          title: `Remove Legacy Entry for ${au.email}?`,
+                          description: 'Permanently delete this legacy delegated admin record.',
+                          confirmLabel: 'Remove Record',
                           danger: true,
-                          requirePhrase: 'REVOKE ADMIN',
                           onConfirm: async () => {
                             await deleteDoc(doc(db, 'adminUsers', au.uid));
                             await recordAuditLog({
@@ -668,15 +537,15 @@ export const RolesAndAuditPanel: React.FC<RolesAndAuditPanelProps> = ({
                               action: 'REVOKE_ADMIN_USER',
                               targetType: 'adminUser',
                               targetId: au.uid,
-                              summary: `Revoked ${au.roleName} from ${au.email}`,
+                              summary: `Removed legacy delegated entry for ${au.email}`,
                             });
                             setConfirmState(null);
-                            onNotify('success', `Revoked admin access for ${au.email}.`);
+                            onNotify('success', `Removed record for ${au.email}.`);
                           },
                         })
                       }
                       className="p-2 rounded-lg text-stone-400 hover:text-[#E86F52] cursor-pointer"
-                      aria-label="Revoke admin user"
+                      aria-label="Remove legacy admin entry"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>

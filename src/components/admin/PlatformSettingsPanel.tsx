@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { Globe, ImagePlus, Loader2, Palette, Save, ShieldCheck, Sparkles } from 'lucide-react';
-import { db, handleFirestoreError, OperationType } from '../../firebase';
+import { auth, db, handleFirestoreError, OperationType } from '../../firebase';
 import { AppSettings, CurrencyCode, UILanguage } from '../../types';
 import { DEFAULT_PLATFORM_SETTINGS, recordAuditLog } from '../../utils/adminDefaults';
 import { uploadUserFileToFirebase } from '../../utils/firebaseFiles';
@@ -133,6 +133,8 @@ export const PlatformSettingsPanel: React.FC<PlatformSettingsPanelProps> = ({
         seoDescription: (form.seoDescription || '').trim().slice(0, 400),
         seoOgImage: (form.seoOgImage || '').trim().slice(0, 1000),
         seoIndexingEnabled: form.seoIndexingEnabled !== false,
+        googleSearchConsoleToken: (form.googleSearchConsoleToken || '').trim().slice(0, 120),
+        gtmContainerId: (form.gtmContainerId || '').trim().slice(0, 40),
         paypalLink: (form.paypalLink || '').trim().slice(0, 500),
         paypalHostedButtonId: (form.paypalHostedButtonId || '').trim().slice(0, 128),
         inviteMessage: (form.inviteMessage || '').trim().slice(0, 500),
@@ -141,6 +143,28 @@ export const PlatformSettingsPanel: React.FC<PlatformSettingsPanelProps> = ({
       };
 
       await setDoc(doc(db, 'platformSettings', 'general'), platformPayload);
+
+      // Sync public indexing, siteName, GSC verification token & GTM ID to SSR/Sitemap engine
+      try {
+        const idToken = await auth.currentUser?.getIdToken();
+        if (idToken) {
+          await fetch('/api/seo/store', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${idToken}`,
+            },
+            body: JSON.stringify({
+              indexingEnabled: platformPayload.seoIndexingEnabled,
+              siteName: platformPayload.siteName,
+              googleSearchConsoleToken: platformPayload.googleSearchConsoleToken,
+              gtmContainerId: platformPayload.gtmContainerId,
+            }),
+          });
+        }
+      } catch {
+        // non-blocking sync
+      }
 
       // Keep legacy app_settings/general synchronized for backwards compatibility
       await setDoc(doc(db, 'app_settings', 'general'), {
@@ -822,6 +846,35 @@ export const PlatformSettingsPanel: React.FC<PlatformSettingsPanelProps> = ({
                   className="h-28 w-full object-cover rounded-xl border border-stone-200 dark:border-white/10"
                 />
               )}
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-4 pt-2 border-t border-stone-100 dark:border-white/10">
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-200 mb-1">
+                  Google Search Console Verification Meta Token
+                </label>
+                <input
+                  type="text"
+                  value={form.googleSearchConsoleToken || ''}
+                  onChange={(e) =>
+                    setForm({ ...form, googleSearchConsoleToken: e.target.value })
+                  }
+                  placeholder="ZhWzMXwoa7QP3dEXLL9UTxSOK93zLbXgwqM2kitvDeo"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-xs font-mono"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-200 mb-1">
+                  Google Tag Manager Container ID (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={form.gtmContainerId || ''}
+                  onChange={(e) => setForm({ ...form, gtmContainerId: e.target.value })}
+                  placeholder="GTM-XXXXXXX"
+                  className="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-white/15 bg-white dark:bg-[#1A1210] text-xs font-mono"
+                />
+              </div>
             </div>
           </div>
         )}

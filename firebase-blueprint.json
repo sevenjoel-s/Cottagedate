@@ -24,6 +24,7 @@
         "lastSeen": { "type": "string", "format": "date-time" },
         "referralCode": { "type": "string", "maxLength": 64 },
         "isHidden": { "type": "boolean" },
+        "allowPublicIndexing": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -177,6 +178,10 @@
         "seoDescription": { "type": "string", "maxLength": 400 },
         "seoOgImage": { "type": "string", "maxLength": 1000 },
         "seoIndexingEnabled": { "type": "boolean" },
+        "googleSearchConsoleToken": { "type": "string", "maxLength": 160 },
+        "gtmContainerId": { "type": "string", "maxLength": 64 },
+        "robotsCustomRules": { "type": "string", "maxLength": 2000 },
+        "organizationUrl": { "type": "string", "maxLength": 500 },
         "paypalLink": { "type": "string", "maxLength": 500 },
         "paypalHostedButtonId": { "type": "string", "maxLength": 128 },
         "inviteMessage": { "type": "string", "maxLength": 500 },
@@ -369,7 +374,7 @@
         "actorEmail": { "type": "string", "maxLength": 200 },
         "actorRole": { "type": "string", "maxLength": 80 },
         "action": { "type": "string", "maxLength": 120 },
-        "targetType": { "type": "string", "enum": ["pricingPlan", "coupon", "platformSettings", "paymentGateway", "subscription", "payment", "refund", "adminRole", "adminUser", "user", "report", "supportTicket", "adPlacement", "adCampaign", "adNetwork", "emailTemplate", "emailCampaign", "seoConfig", "seoRedirect", "appRelease"] },
+        "targetType": { "type": "string", "enum": ["pricingPlan", "coupon", "platformSettings", "paymentGateway", "subscription", "payment", "refund", "adminRole", "adminUser", "user", "report", "supportTicket", "adPlacement", "adCampaign", "adNetwork", "emailTemplate", "emailCampaign", "seoConfig", "seoRedirect", "blogArticle", "localLandingPage", "seoAudit", "appRelease"] },
         "targetId": { "type": "string", "maxLength": 128 },
         "summary": { "type": "string", "maxLength": 400 },
         "oldValue": { "type": "string", "maxLength": 2000 },
@@ -722,6 +727,9 @@
         "routePath": { "type": "string", "maxLength": 160 },
         "pageTitle": { "type": "string", "maxLength": 160 },
         "metaDescription": { "type": "string", "maxLength": 400 },
+        "h1Heading": { "type": "string", "maxLength": 200 },
+        "focusKeyword": { "type": "string", "maxLength": 120 },
+        "secondaryKeywords": { "type": "array" },
         "keywords": { "type": "array" },
         "canonicalUrl": { "type": "string", "maxLength": 500 },
         "ogTitle": { "type": "string", "maxLength": 160 },
@@ -731,6 +739,7 @@
         "robotsDirective": { "type": "string", "enum": ["index, follow", "noindex, nofollow", "noindex, follow"] },
         "schemaType": { "type": "string", "maxLength": 64 },
         "faqJson": { "type": "array" },
+        "lastModified": { "type": "string", "maxLength": 64 },
         "updatedBy": { "type": "string", "maxLength": 200 },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -754,7 +763,7 @@
     },
     "AsoMetadata": {
       "title": "AsoMetadata",
-      "description": "App Store Optimization metadata for Google Play and Apple App Store.",
+      "description": "App Store Optimization and Google Search Console / GA4 / GTM metadata.",
       "type": "object",
       "properties": {
         "id": { "type": "string", "maxLength": 64 },
@@ -771,7 +780,10 @@
         "supportUrl": { "type": "string", "maxLength": 500 },
         "searchConsoleConnected": { "type": "boolean" },
         "searchConsoleProperty": { "type": "string", "maxLength": 200 },
+        "googleSearchConsoleToken": { "type": "string", "maxLength": 160 },
         "ga4MeasurementId": { "type": "string", "maxLength": 64 },
+        "gtmContainerId": { "type": "string", "maxLength": 64 },
+        "sitemapLastSubmittedAt": { "type": "string", "maxLength": 64 },
         "updatedBy": { "type": "string", "maxLength": 200 },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -904,6 +916,70 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "uid", "fileName", "originalName", "storagePath", "downloadUrl", "contentType", "mediaType", "size", "category", "createdAt", "updatedAt"]
+    },
+    "BlogArticle": {
+      "title": "BlogArticle",
+      "description": "SEO-managed public dating advice, safety guide, or success story article.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "slug": { "type": "string", "maxLength": 160 },
+        "title": { "type": "string", "maxLength": 200 },
+        "metaTitle": { "type": "string", "maxLength": 200 },
+        "metaDescription": { "type": "string", "maxLength": 400 },
+        "focusKeyword": { "type": "string", "maxLength": 120 },
+        "secondaryKeywords": { "type": "array" },
+        "h1Heading": { "type": "string", "maxLength": 200 },
+        "category": { "type": "string", "maxLength": 80 },
+        "tags": { "type": "array" },
+        "authorName": { "type": "string", "maxLength": 100 },
+        "publishedAt": { "type": "string", "maxLength": 64 },
+        "readTimeMinutes": { "type": "number" },
+        "featuredImage": { "type": "string", "maxLength": 1000 },
+        "featuredImageAlt": { "type": "string", "maxLength": 300 },
+        "excerpt": { "type": "string", "maxLength": 600 },
+        "content": { "type": "string", "maxLength": 30000 },
+        "robotsDirective": { "type": "string", "enum": ["index, follow", "noindex, nofollow"] },
+        "canonicalUrl": { "type": "string", "maxLength": 500 },
+        "ogTitle": { "type": "string", "maxLength": 200 },
+        "ogDescription": { "type": "string", "maxLength": 400 },
+        "isPublished": { "type": "boolean" },
+        "updatedBy": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "slug", "title", "metaTitle", "metaDescription", "h1Heading", "category", "authorName", "publishedAt", "readTimeMinutes", "featuredImage", "featuredImageAlt", "excerpt", "content", "robotsDirective", "isPublished", "createdAt", "updatedAt"]
+    },
+    "LocalLandingPage": {
+      "title": "LocalLandingPage",
+      "description": "Curated regional country/city SEO landing page for supported dating markets.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "slug": { "type": "string", "maxLength": 160 },
+        "locationType": { "type": "string", "enum": ["country", "city"] },
+        "city": { "type": "string", "maxLength": 100 },
+        "country": { "type": "string", "maxLength": 100 },
+        "title": { "type": "string", "maxLength": 200 },
+        "h1Heading": { "type": "string", "maxLength": 200 },
+        "metaTitle": { "type": "string", "maxLength": 200 },
+        "metaDescription": { "type": "string", "maxLength": 400 },
+        "focusKeyword": { "type": "string", "maxLength": 120 },
+        "secondaryKeywords": { "type": "array" },
+        "heroSubtitle": { "type": "string", "maxLength": 400 },
+        "introBody": { "type": "string", "maxLength": 6000 },
+        "culturalHighlights": { "type": "array" },
+        "safetyTips": { "type": "array" },
+        "faqJson": { "type": "array" },
+        "featuredImage": { "type": "string", "maxLength": 1000 },
+        "featuredImageAlt": { "type": "string", "maxLength": 300 },
+        "robotsDirective": { "type": "string", "enum": ["index, follow", "noindex, nofollow"] },
+        "isPublished": { "type": "boolean" },
+        "updatedBy": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "slug", "locationType", "country", "title", "h1Heading", "metaTitle", "metaDescription", "heroSubtitle", "introBody", "culturalHighlights", "safetyTips", "faqJson", "featuredImage", "featuredImageAlt", "robotsDirective", "isPublished", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -1070,6 +1146,14 @@
     "/users/{uid}/files/{fileId}": {
       "schema": { "$ref": "#/entities/UserFileMetadata" },
       "description": "Metadata records for files uploaded to Firebase Storage at user-upload/{uid}/{fileName}."
+    },
+    "/blogArticles/{articleId}": {
+      "schema": { "$ref": "#/entities/BlogArticle" },
+      "description": "Public SEO dating advice, relationship guides, and safety articles."
+    },
+    "/localLandingPages/{pageId}": {
+      "schema": { "$ref": "#/entities/LocalLandingPage" },
+      "description": "Curated local country and city SEO landing pages."
     }
   }
 }

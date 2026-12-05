@@ -3,7 +3,7 @@ import { Check, Copy, Mail, MessageCircle, Send, Share2 } from 'lucide-react';
 import { AppPage } from '../types';
 
 interface FooterProps {
-  onNavigate: (page: AppPage) => void;
+  onNavigate: (page: AppPage, slug?: string) => void;
   onOpenInvite: () => void;
   uid?: string | null;
 }
@@ -35,6 +35,9 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenInvite, uid })
               <img
                 src="/assets/aistudio/Cottage_Dating_App_icon-removebg-preview_b4e69f69.png"
                 alt="COTTAGE"
+                width={44}
+                height={44}
+                loading="lazy"
                 className="w-11 h-11 rounded-xl object-contain bg-white/10 p-1"
               />
               <div>
@@ -95,6 +98,11 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenInvite, uid })
                 </button>
               </li>
               <li>
+                <button type="button" onClick={() => onNavigate('features')} className="hover:text-white transition-colors cursor-pointer">
+                  Dating Features
+                </button>
+              </li>
+              <li>
                 <button type="button" onClick={() => onNavigate('discover')} className="hover:text-white transition-colors cursor-pointer">
                   Discover Members
                 </button>
@@ -118,16 +126,16 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenInvite, uid })
           </div>
 
           <div className="md:col-span-3 space-y-3">
-            <h4 className="text-sm font-semibold text-white">Company & Trust</h4>
+            <h4 className="text-sm font-semibold text-white">Company & Guides</h4>
             <ul className="space-y-2 text-sm text-stone-300">
-              <li>
-                <button type="button" onClick={() => onNavigate('advertise')} className="hover:text-white transition-colors cursor-pointer">
-                  Advertise With Us
-                </button>
-              </li>
               <li>
                 <button type="button" onClick={() => onNavigate('about')} className="hover:text-white transition-colors cursor-pointer">
                   About COTTAGE
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => onNavigate('contact')} className="hover:text-white transition-colors cursor-pointer">
+                  Contact Us
                 </button>
               </li>
               <li>
@@ -141,6 +149,11 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenInvite, uid })
                 </button>
               </li>
               <li>
+                <button type="button" onClick={() => onNavigate('advertise')} className="hover:text-white transition-colors cursor-pointer">
+                  Advertise With Us
+                </button>
+              </li>
+              <li>
                 <button type="button" onClick={() => onNavigate('privacy')} className="hover:text-white transition-colors cursor-pointer">
                   Privacy Policy
                 </button>
@@ -151,6 +164,53 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenInvite, uid })
                 </button>
               </li>
             </ul>
+            <div className="pt-2 border-t border-white/10">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-[#F4A259] mb-1.5">
+                Local Guides
+              </div>
+              <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-stone-300">
+                <a
+                  href="/dating/ethiopia"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('local_seo', 'ethiopia');
+                  }}
+                  className="hover:text-white transition-colors"
+                >
+                  Ethiopia
+                </a>
+                <a
+                  href="/dating/addis-ababa"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('local_seo', 'addis-ababa');
+                  }}
+                  className="hover:text-white transition-colors"
+                >
+                  Addis Ababa
+                </a>
+                <a
+                  href="/dating/nairobi"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('local_seo', 'nairobi');
+                  }}
+                  className="hover:text-white transition-colors"
+                >
+                  Nairobi
+                </a>
+                <a
+                  href="/dating/london"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('local_seo', 'london');
+                  }}
+                  className="hover:text-white transition-colors"
+                >
+                  London
+                </a>
+              </div>
+            </div>
           </div>
 
           {/* QR Code Invite Card */}
@@ -159,6 +219,9 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenInvite, uid })
               <img
                 src="/assets/aistudio/COTTAGE-qrcode_5456e33a.png"
                 alt="Scan COTTAGE QR code"
+                width={80}
+                height={80}
+                loading="lazy"
                 className="w-20 h-20 rounded-xl bg-white p-1.5 object-contain shrink-0"
               />
               <div className="space-y-2">

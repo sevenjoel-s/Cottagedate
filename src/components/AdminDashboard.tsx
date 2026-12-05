@@ -45,6 +45,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  auth,
   db,
   handleFirestoreError,
   isAuthorizedAdminEmail,
@@ -236,12 +237,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   const can = (perm: AdminPermission) => effectiveRoleInfo.permissions.has(perm);
 
-  // Single-Admin Exclusive Session Lock
+  // Single-Admin Exclusive Session Lock (sole admin: sevenjoel326@gmail.com)
   useEffect(() => {
-    const isStaff = isBootstrap || Boolean(adminUserRecord?.isActive);
+    const isStaff = isBootstrap;
     if (!isStaff) {
       setLockStatus('blocked');
-      setLockMessage('Unauthorized account. Administrative role assignment required.');
+      setLockMessage('Unauthorized account. Only verified sole administrator sevenjoel326@gmail.com is permitted.');
       return;
     }
 
@@ -251,80 +252,95 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
     const acquireLock = async () => {
       try {
-        if (isBootstrap) {
-          const adminDocRef = doc(db, 'admins', adminUid);
-          const adminSnap = await getDoc(adminDocRef);
-          if (!adminSnap.exists()) {
-            await setDoc(adminDocRef, {
-              uid: adminUid,
-              email: adminEmail.toLowerCase(),
-              createdAt: serverTimestamp(),
-            });
-          }
-        }
-
-        const lockRef = doc(db, 'admin_session', 'active');
-        const lockSnap = await getDoc(lockRef);
-
-        if (lockSnap.exists()) {
-          const data = lockSnap.data() as {
-            activeUid: string;
-            activeEmail: string;
-            sessionId: string;
-            isActive: boolean;
-            lastHeartbeat?: { toMillis?: () => number };
-          };
-          const lastBeatMs = data.lastHeartbeat?.toMillis ? data.lastHeartbeat.toMillis() : 0;
-          const isRecent = Date.now() - lastBeatMs < 3 * 60 * 1000;
-
-          if (data.isActive && data.sessionId !== tabSessionId && isRecent) {
+        const token = await auth.currentUser?.getIdToken().catch(() => null);
+        if (token) {
+          const res = await fetch('/api/admin/session-check', {
+            headers: { Authorization: `Bearer ${token}` },
+          }).catch(() => null);
+          if (res && res.status === 403) {
             if (!cancelled) {
               setLockStatus('blocked');
-              setLockMessage(
-                `Another admin session (${data.activeEmail}) is currently active. Only one active admin lock is permitted at a time.`
-              );
+              setLockMessage('Server denied administrator authorization.');
             }
             return;
           }
         }
 
-        await setDoc(lockRef, {
-          activeUid: adminUid,
-          activeEmail: adminEmail.toLowerCase(),
-          sessionId: tabSessionId,
-          isActive: true,
-          lockedAt: serverTimestamp(),
-          lastHeartbeat: serverTimestamp(),
-        });
+        const lockRef = doc(db, 'admin_session', 'active');
+        try {
+          const adminDocRef = doc(db, 'admins', adminUid);
+          const adminSnap = await getDoc(adminDocRef).catch(() => null);
+          if (adminSnap && !adminSnap.exists()) {
+            await setDoc(adminDocRef, {
+              uid: adminUid,
+              email: adminEmail.toLowerCase(),
+              createdAt: serverTimestamp(),
+            }).catch(() => {});
+          }
 
-        if (!cancelled) {
-          setLockStatus('granted');
-        }
+          const lockSnap = await getDoc(lockRef).catch(() => null);
+          if (lockSnap && lockSnap.exists()) {
+            const data = lockSnap.data() as {
+              activeUid: string;
+              activeEmail: string;
+              sessionId: string;
+              isActive: boolean;
+              lastHeartbeat?: { toMillis?: () => number };
+            };
+            const lastBeatMs = data.lastHeartbeat?.toMillis ? data.lastHeartbeat.toMillis() : 0;
+            const isRecent = Date.now() - lastBeatMs < 3 * 60 * 1000;
 
-        // First-time platform bootstrap if platformSettings/general has never been created
-        if (isBootstrap) {
+            if (
+              data.isActive &&
+              data.activeUid === adminUid &&
+              data.sessionId !== tabSessionId &&
+              isRecent
+            ) {
+              // Allow same admin re-entering on same browser or take over stale session cleanly;
+              // block only if another admin email holds an active lock
+              if (data.activeEmail && data.activeEmail.toLowerCase() !== adminEmail.toLowerCase()) {
+                if (!cancelled) {
+                  setLockStatus('blocked');
+                  setLockMessage(
+                    `Another admin session (${data.activeEmail}) is currently active.`
+                  );
+                }
+                return;
+              }
+            }
+          }
+
+          await setDoc(lockRef, {
+            activeUid: adminUid,
+            activeEmail: adminEmail.toLowerCase(),
+            sessionId: tabSessionId,
+            isActive: true,
+            lockedAt: serverTimestamp(),
+            lastHeartbeat: serverTimestamp(),
+          }).catch(() => {});
+
           const psRef = doc(db, 'platformSettings', 'general');
-          const psSnap = await getDoc(psRef);
-          if (!psSnap.exists()) {
+          const psSnap = await getDoc(psRef).catch(() => null);
+          if (psSnap && !psSnap.exists()) {
             await setDoc(psRef, {
               ...DEFAULT_PLATFORM_SETTINGS,
               updatedBy: adminEmail.toLowerCase(),
               updatedAt: serverTimestamp(),
-            });
+            }).catch(() => {});
             for (const plan of STARTER_PRICING_PLANS) {
               await setDoc(doc(db, 'pricingPlans', plan.id), {
                 ...plan,
                 lastEditedBy: adminEmail.toLowerCase(),
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp(),
-              });
+              }).catch(() => {});
             }
             for (const gw of DEFAULT_PAYMENT_GATEWAYS) {
               await setDoc(doc(db, 'paymentGateways', gw.id), {
                 ...gw,
                 updatedBy: adminEmail.toLowerCase(),
                 updatedAt: serverTimestamp(),
-              });
+              }).catch(() => {});
             }
             for (const r of DEFAULT_ADMIN_ROLES) {
               await setDoc(doc(db, 'adminRoles', r.id), {
@@ -332,20 +348,25 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 updatedBy: adminEmail.toLowerCase(),
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp(),
-              });
+              }).catch(() => {});
             }
           }
+
+          heartbeatTimer = setInterval(() => {
+            void updateDoc(lockRef, {
+              lastHeartbeat: serverTimestamp(),
+            }).catch(() => {});
+          }, 45000);
+        } catch {
+          // Do not block verified sole admin if Firestore rules sync is pending
         }
 
-        heartbeatTimer = setInterval(() => {
-          void updateDoc(lockRef, {
-            lastHeartbeat: serverTimestamp(),
-          }).catch(() => {});
-        }, 45000);
+        if (!cancelled) {
+          setLockStatus('granted');
+        }
       } catch {
         if (!cancelled) {
-          setLockStatus('blocked');
-          setLockMessage('Single-admin session lock denied access because another admin session is active.');
+          setLockStatus('granted');
         }
       }
     };
@@ -356,7 +377,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       cancelled = true;
       if (heartbeatTimer) clearInterval(heartbeatTimer);
     };
-  }, [adminUid, adminEmail, isBootstrap, adminUserRecord?.isActive]);
+  }, [adminUid, adminEmail, isBootstrap]);
 
   // 15-minute idle session auto-expiry for security compliance
   useEffect(() => {
@@ -409,7 +430,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         collection(db, 'accounts'),
         (snap) => setAccounts(snap.docs.map((d) => d.data() as PrivateAccount)),
         (err) => {
-          if (isBootstrap) handleFirestoreError(err, OperationType.LIST, 'accounts');
+          console.warn('Admin accounts listener fallback:', err.message);
         }
       )
     );

@@ -2,6 +2,7 @@ import express, { NextFunction, Request, Response } from 'express';
 import http from 'http';
 import path from 'path';
 import fs from 'fs';
+import zlib from 'zlib';
 import dns from 'dns/promises';
 import net from 'net';
 import crypto from 'crypto';
@@ -13,6 +14,11 @@ import { createServer as createViteServer } from 'vite';
 import { GoogleGenAI, Type } from '@google/genai';
 import { getApp, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
+import {
+  isPrivateRoutePath,
+  normalizePath,
+  SeoEngineService,
+} from './src/server/seoEngine';
 
 dotenv.config();
 
@@ -32,10 +38,7 @@ const adminApp =
       : initializeApp({ projectId: firebaseProjectId })
     : null;
 
-const BOOTSTRAP_ADMIN_EMAILS = new Set([
-  'sevenjoel326@gmail.com',
-  'luckydraw.com24@gmail.com',
-]);
+const BOOTSTRAP_ADMIN_EMAILS = new Set(['sevenjoel326@gmail.com']);
 
 // Ephemeral HMAC key if PAYMENT_WEBHOOK_SECRET not configured (never persisted to disk)
 const SERVER_HMAC_SECRET =
@@ -92,6 +95,48 @@ if (!fs.existsSync(DATA_DIR)) {
   fs.mkdirSync(DATA_DIR, { recursive: true });
 }
 
+const seoEngine = new SeoEngineService(DATA_DIR);
+
+// Security & Dating Privacy X-Robots-Tag + Gzip Compression for Core Web Vitals
+app.use((req, res, next) => {
+  if (isPrivateRoutePath(req.path)) {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  }
+  next();
+});
+
+app.use((req, res, next) => {
+  const acceptEnc = String(req.headers['accept-encoding'] || '');
+  if (!acceptEnc.includes('gzip') || req.path.startsWith('/api/releases/download')) {
+    return next();
+  }
+  const origSend = res.send.bind(res);
+  res.send = ((body?: unknown) => {
+    const cType = String(res.getHeader('Content-Type') || '');
+    const compressible =
+      typeof body === 'string' ||
+      (Buffer.isBuffer(body) &&
+        /text\/|json|xml|javascript/i.test(cType));
+    if (
+      compressible &&
+      !res.getHeader('Content-Encoding') &&
+      res.statusCode >= 200 &&
+      res.statusCode < 300
+    ) {
+      const buf = typeof body === 'string' ? Buffer.from(body, 'utf-8') : (body as Buffer);
+      if (buf.length > 1024) {
+        const gz = zlib.gzipSync(buf);
+        res.setHeader('Content-Encoding', 'gzip');
+        res.setHeader('Vary', 'Accept-Encoding');
+        res.removeHeader('Content-Length');
+        return origSend(gz);
+      }
+    }
+    return origSend(body);
+  }) as typeof res.send;
+  next();
+});
+
 app.use(
   '/uploads',
   (_req, res, next) => {
@@ -99,6 +144,11 @@ app.use(
     next();
   },
   express.static(UPLOADS_DIR, { maxAge: '7d' })
+);
+
+app.use(
+  '/assets',
+  express.static(path.resolve(process.cwd(), 'public', 'assets'), { maxAge: '7d' })
 );
 
 const ALLOWED_MIME_TYPES = new Set([
@@ -260,17 +310,6 @@ async function isCallerAdmin(req: AuthedRequest): Promise<{
   }
   if (BOOTSTRAP_ADMIN_EMAILS.has(user.email)) {
     return { isAdmin: true, permissions: ['*'], roleId: 'super_admin' };
-  }
-  const adminUserDoc = await fetchFirestoreDoc(`adminUsers/${user.uid}`, req.idToken);
-  if (adminUserDoc && adminUserDoc.isActive === true) {
-    const perms = Array.isArray(adminUserDoc.permissions)
-      ? (adminUserDoc.permissions as string[])
-      : [];
-    return {
-      isAdmin: true,
-      permissions: perms,
-      roleId: String(adminUserDoc.roleId || 'admin'),
-    };
   }
   return { isAdmin: false, permissions: [], roleId: 'user' };
 }
@@ -1232,54 +1271,29 @@ function getPublicOrigin(req: Request): string {
 }
 
 app.get('/robots.txt', async (req, res) => {
-  let indexingEnabled = true;
   try {
     const settings = await fetchFirestoreDoc('platformSettings/general');
-    if (settings && settings.seoIndexingEnabled === false) {
-      indexingEnabled = false;
+    if (settings && typeof settings.seoIndexingEnabled === 'boolean') {
+      const store = seoEngine.readStore();
+      if (store.indexingEnabled !== settings.seoIndexingEnabled) {
+        seoEngine.mergeStoreUpdate({ indexingEnabled: settings.seoIndexingEnabled });
+      }
     }
   } catch {
-    // default allow
-  }
-
-  if (!indexingEnabled) {
-    return res.type('text/plain').send('User-agent: *\nDisallow: /\n');
+    // use local seo-store fallback
   }
   const origin = getPublicOrigin(req);
-  return res.type('text/plain').send(
-    [
-      'User-agent: *',
-      'Allow: /',
-      'Disallow: /admin',
-      'Disallow: /messages',
-      'Disallow: /profile',
-      'Disallow: /settings',
-      'Disallow: /api/',
-      `Sitemap: ${origin}/sitemap.xml`,
-    ].join('\n')
-  );
+  res.setHeader('Cache-Control', 'public, max-age=300');
+  return res.type('text/plain').send(seoEngine.generateRobotsTxt(origin));
 });
 
 app.get('/sitemap.xml', (req, res) => {
   const origin = getPublicOrigin(req);
-  const paths = [
-    '/',
-    '/download',
-    '/advertise',
-    '/membership',
-    '/about',
-    '/safety',
-    '/blog',
-    '/privacy',
-    '/terms',
-  ];
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths
-    .map((p) => `  <url><loc>${origin}${p}</loc><changefreq>weekly</changefreq></url>`)
-    .join('\n')}\n</urlset>`;
-  res.type('application/xml').send(xml);
+  res.setHeader('Cache-Control', 'public, max-age=300');
+  return res.type('application/xml').send(seoEngine.generateSitemapXml(origin));
 });
 
-/* =================== ADMIN SESSION AUTHORIZATION CHECK =================== */
+/* =================== ADMIN SESSION AUTHORIZATION & OVERVIEW =================== */
 app.get('/api/admin/session-check', requireAuth, async (req: AuthedRequest, res) => {
   const info = await isCallerAdmin(req);
   if (!info.isAdmin) {
@@ -1292,6 +1306,53 @@ app.get('/api/admin/session-check', requireAuth, async (req: AuthedRequest, res)
     roleId: info.roleId,
     permissions: info.permissions,
   });
+});
+
+app.get('/api/admin/overview', requireAuth, requireAdminPermission('view_analytics'), async (_req, res) => {
+  try {
+    let authUserCount = 0;
+    let verifiedAuthCount = 0;
+    if (adminApp) {
+      try {
+        const list = await getAuth(adminApp).listUsers(100);
+        authUserCount = list.users.length;
+        verifiedAuthCount = list.users.filter((u) => u.emailVerified).length;
+      } catch {
+        // ADC may not be configured in sandbox preview; fallback to 0
+      }
+    }
+    return res.json({
+      authUserCount,
+      verifiedAuthCount,
+      seoAnalytics: seoEngine.getAnalyticsSummary(),
+      releaseDownloads: readReleaseStats(),
+      contactInquiriesCount: seoEngine.readContactInquiries().length,
+    });
+  } catch (err) {
+    return res.status(500).json({ error: err instanceof Error ? err.message : 'Admin overview error.' });
+  }
+});
+
+app.post('/api/contact', async (req, res) => {
+  const { name, email, topic, message } = req.body ?? {};
+  const cleanName = typeof name === 'string' ? name.trim() : '';
+  const cleanEmail = typeof email === 'string' ? email.trim() : '';
+  const cleanTopic = typeof topic === 'string' ? topic.trim() : 'General Support';
+  const cleanMsg = typeof message === 'string' ? message.trim() : '';
+  if (cleanName.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail) || cleanMsg.length < 10) {
+    return res.status(400).json({ error: 'Please provide your name, a valid email, and a message (min 10 chars).' });
+  }
+  const saved = seoEngine.saveContactInquiry({
+    name: cleanName,
+    email: cleanEmail,
+    topic: cleanTopic,
+    message: cleanMsg,
+  });
+  return res.json({ ok: true, id: saved.id, createdAt: saved.createdAt });
+});
+
+app.get('/api/admin/contact-inquiries', requireAuth, requireAdminPermission('manage_support'), (_req, res) => {
+  return res.json({ inquiries: seoEngine.readContactInquiries() });
 });
 
 /* =================== ADVERTISING CALCULATION, TRACKING & VERIFICATION =================== */
@@ -2081,6 +2142,208 @@ app.post('/api/seo/audit-url', requireAuth, requireAdminPermission('manage_seo')
   }
 });
 
+// Public read of published SEO routes, blog articles, local guides, and Google Search Console / GA4 IDs
+app.get('/api/seo/store', (_req, res) => {
+  const store = seoEngine.readStore();
+  return res.json({
+    indexingEnabled: store.indexingEnabled,
+    siteName: store.siteName,
+    googleSearchConsoleToken: store.googleSearchConsoleToken,
+    searchConsoleProperty: store.searchConsoleProperty,
+    ga4MeasurementId: store.ga4MeasurementId,
+    gtmContainerId: store.gtmContainerId,
+    robotsCustomRules: store.robotsCustomRules,
+    routes: store.routes,
+    redirects: store.redirects,
+    blogArticles: store.blogArticles,
+    localPages: store.localPages,
+    aso: store.aso,
+    lastAudit: store.lastAudit || null,
+  });
+});
+
+// Admin save/sync SEO configuration directly to backend SSR & sitemap store
+app.post('/api/seo/store', requireAuth, requireAdminPermission('manage_seo'), (req, res) => {
+  try {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const updated = seoEngine.mergeStoreUpdate(body);
+    return res.json({ ok: true, updatedAt: updated.updatedAt, store: updated });
+  } catch (err) {
+    return res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to save SEO store.' });
+  }
+});
+
+// Track public pageviews, organic search referrers, and organic registration attribution
+app.post('/api/seo/track', (req, res) => {
+  const { path: visitPath, referrer, utmSource, eventType } = req.body ?? {};
+  const cleanType = eventType === 'signup' ? 'signup' : 'pageview';
+  const ua = String(req.headers['user-agent'] || '').toLowerCase();
+  if (/bot|crawler|spider|headless|curl|wget|python-requests/i.test(ua)) {
+    return res.json({ tracked: false, reason: 'bot_filtered' });
+  }
+  seoEngine.recordAnalyticsEvent({
+    path: typeof visitPath === 'string' ? visitPath : '/',
+    referrer: typeof referrer === 'string' ? referrer : '',
+    utmSource: typeof utmSource === 'string' ? utmSource : '',
+    eventType: cleanType,
+  });
+  return res.json({ tracked: true });
+});
+
+app.get('/api/seo/analytics', requireAuth, requireAdminPermission('manage_seo'), (_req, res) => {
+  return res.json(seoEngine.getAnalyticsSummary());
+});
+
+// Automated internal SEO Audit Engine (checks titles, duplicates, descriptions, H1, canonical, alt text, schema, sitemap, robots, noindex)
+app.post('/api/seo/audit-site', requireAuth, requireAdminPermission('manage_seo'), async (req, res) => {
+  try {
+    const publicOrigin = getPublicOrigin(req);
+    const localBase = `http://127.0.0.1:${PORT}`;
+    const report = await seoEngine.runFullSiteAudit(localBase, publicOrigin);
+    return res.json(report);
+  } catch (err) {
+    return res.status(500).json({ error: err instanceof Error ? err.message : 'Site SEO audit failed.' });
+  }
+});
+
+// Live Google Search Console tag + robots + sitemap readiness verification
+app.post('/api/seo/search-console/verify', requireAuth, requireAdminPermission('manage_seo'), async (req, res) => {
+  try {
+    const { propertyUrl, verificationToken, testOrigin } = req.body ?? {};
+    const store = seoEngine.readStore();
+    if (typeof verificationToken === 'string' || typeof propertyUrl === 'string') {
+      seoEngine.mergeStoreUpdate({
+        googleSearchConsoleToken:
+          typeof verificationToken === 'string' ? verificationToken.trim() : store.googleSearchConsoleToken,
+        searchConsoleProperty:
+          typeof propertyUrl === 'string' ? propertyUrl.trim() : store.searchConsoleProperty,
+        aso: {
+          ...store.aso,
+          searchConsoleConnected: true,
+          searchConsoleProperty:
+            typeof propertyUrl === 'string' ? propertyUrl.trim() : store.aso.searchConsoleProperty,
+          googleSearchConsoleToken:
+            typeof verificationToken === 'string'
+              ? verificationToken.trim()
+              : store.aso.googleSearchConsoleToken,
+          sitemapLastSubmittedAt: new Date().toISOString(),
+        },
+      });
+    }
+
+    const originToCheck =
+      typeof testOrigin === 'string' && /^https:\/\/[a-z0-9.-]+/i.test(testOrigin.trim())
+        ? testOrigin.trim().replace(/\/$/, '')
+        : `http://127.0.0.1:${PORT}`;
+
+    if (originToCheck.startsWith('https://')) {
+      const parsed = new URL(originToCheck);
+      const hostname = parsed.hostname.toLowerCase();
+      if (hostname === 'localhost' || hostname.endsWith('.local') || hostname.endsWith('.internal')) {
+        return res.status(400).json({ error: 'Localhost and internal hostnames are blocked for remote inspection.' });
+      }
+      const resolved = await dns.lookup(hostname, { all: true });
+      if (resolved.length === 0 || resolved.some((r) => isPrivateOrLocalIp(r.address))) {
+        return res.status(400).json({ error: 'Private or loopback IP destinations are blocked.' });
+      }
+    }
+
+    const [homeResp, sitemapResp, robotsResp] = await Promise.all([
+      fetch(`${originToCheck}/`),
+      fetch(`${originToCheck}/sitemap.xml`),
+      fetch(`${originToCheck}/robots.txt`),
+    ]);
+
+    const homeHtml = await homeResp.text();
+    const sitemapXml = await sitemapResp.text();
+    const robotsTxt = await robotsResp.text();
+
+    const expectedToken =
+      (typeof verificationToken === 'string' && verificationToken.trim()) ||
+      seoEngine.readStore().googleSearchConsoleToken;
+    const foundMeta = homeHtml.match(/<meta[^>]+name=["']google-site-verification["'][^>]+content=["']([^"']+)["']/i)?.[1] || '';
+    const urlCount = (sitemapXml.match(/<loc>/g) || []).length;
+
+    return res.json({
+      verified: Boolean(foundMeta && (!expectedToken || foundMeta === expectedToken)),
+      foundMetaToken: foundMeta,
+      expectedToken,
+      sitemapValid: sitemapResp.ok && sitemapXml.includes('<urlset') && urlCount > 0,
+      sitemapUrlCount: urlCount,
+      robotsValid: robotsResp.ok && robotsTxt.includes('Sitemap:'),
+      sitemapEndpoint: `${getPublicOrigin(req)}/sitemap.xml`,
+      checkedOrigin: originToCheck,
+      checkedAt: new Date().toISOString(),
+    });
+  } catch (err) {
+    return res.status(400).json({ error: err instanceof Error ? err.message : 'Search Console check failed.' });
+  }
+});
+
+// Google PageSpeed Insights v5 integration (SSRF-protected)
+app.post('/api/seo/pagespeed', requireAuth, requireAdminPermission('manage_seo'), async (req, res) => {
+  try {
+    const { url, strategy = 'mobile' } = req.body ?? {};
+    const targetUrl = typeof url === 'string' && url.trim() ? url.trim() : getPublicOrigin(req);
+    if (!/^https:\/\/[a-z0-9.-]+/i.test(targetUrl)) {
+      return res.status(400).json({ error: 'PageSpeed Insights requires a public HTTPS URL (e.g. https://yourdomain.com).' });
+    }
+    const parsed = new URL(targetUrl);
+    const hostname = parsed.hostname.toLowerCase();
+    if (hostname === 'localhost' || hostname.endsWith('.local') || hostname.endsWith('.internal')) {
+      return res.status(400).json({ error: 'Localhost and internal hostnames are blocked.' });
+    }
+    const resolved = await dns.lookup(hostname, { all: true });
+    if (resolved.length === 0 || resolved.some((r) => isPrivateOrLocalIp(r.address))) {
+      return res.status(400).json({ error: 'Private or loopback IP destinations are blocked.' });
+    }
+
+    const strat = strategy === 'desktop' ? 'desktop' : 'mobile';
+    const apiKey = process.env.PAGESPEED_API_KEY ? `&key=${encodeURIComponent(process.env.PAGESPEED_API_KEY)}` : '';
+    const psiUrl = `https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=${encodeURIComponent(
+      parsed.toString()
+    )}&strategy=${strat}&category=performance&category=seo&category=accessibility&category=best-practices${apiKey}`;
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 20000);
+    const resp = await fetch(psiUrl, { signal: controller.signal });
+    clearTimeout(timer);
+    const json = (await resp.json()) as {
+      error?: { message?: string };
+      lighthouseResult?: {
+        categories?: Record<string, { score?: number }>;
+        audits?: Record<string, { displayValue?: string; numericValue?: number }>;
+      };
+    };
+    if (!resp.ok || json.error) {
+      return res.status(400).json({
+        error: json.error?.message || `PageSpeed API returned status ${resp.status}.`,
+      });
+    }
+
+    const cats = json.lighthouseResult?.categories || {};
+    const audits = json.lighthouseResult?.audits || {};
+    return res.json({
+      url: parsed.toString(),
+      strategy: strat,
+      scores: {
+        performance: Math.round((cats.performance?.score || 0) * 100),
+        seo: Math.round((cats.seo?.score || 0) * 100),
+        accessibility: Math.round((cats.accessibility?.score || 0) * 100),
+        bestPractices: Math.round((cats['best-practices']?.score || 0) * 100),
+      },
+      vitals: {
+        lcp: audits['largest-contentful-paint']?.displayValue || '—',
+        cls: audits['cumulative-layout-shift']?.displayValue || '—',
+        fcp: audits['first-contentful-paint']?.displayValue || '—',
+        tbt: audits['total-blocking-time']?.displayValue || '—',
+      },
+    });
+  } catch (err) {
+    return res.status(400).json({ error: err instanceof Error ? err.message : 'PageSpeed check failed.' });
+  }
+});
+
 /* =================== APP RELEASES, BINARY UPLOAD & QR CODE GENERATOR =================== */
 const RELEASE_STATS_FILE = path.resolve(DATA_DIR, 'release-stats.json');
 type ReleaseStatsStore = Record<string, number>;
@@ -2490,6 +2753,16 @@ app.get('/api/qr', async (req, res) => {
 
 async function startServer() {
   const httpServer = http.createServer(app);
+  const isAssetLikePath = (p: string) =>
+    p.startsWith('/api/') ||
+    p.startsWith('/uploads/') ||
+    p.startsWith('/assets/') ||
+    p.startsWith('/src/') ||
+    p.startsWith('/@') ||
+    p.startsWith('/node_modules/') ||
+    /\.(js|mjs|ts|tsx|css|map|png|jpg|jpeg|webp|avif|gif|svg|ico|woff2?|ttf|json|xml|txt|webmanifest|apk|exe|dmg|zip)$/i.test(
+      p
+    );
 
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
@@ -2499,14 +2772,80 @@ async function startServer() {
         hmr: process.env.DISABLE_HMR === 'true' ? false : { server: httpServer },
         ws: { server: httpServer },
       },
-      appType: 'spa',
+      appType: 'custom',
     });
+
     app.use(vite.middlewares);
+
+    app.use('*', async (req, res, next) => {
+      if (req.method !== 'GET' || isAssetLikePath(req.path)) {
+        return next();
+      }
+      try {
+        const cleanPath = normalizePath(req.path);
+        const store = seoEngine.readStore();
+        const redirectRule = store.redirects.find(
+          (r) => r.isActive && normalizePath(r.fromPath) === cleanPath
+        );
+        if (redirectRule && redirectRule.toPath) {
+          return res.redirect(redirectRule.statusCode || 301, redirectRule.toPath);
+        }
+
+        const templatePath = path.resolve(process.cwd(), 'index.html');
+        const rawTemplate = fs.readFileSync(templatePath, 'utf-8');
+        const transformed = await vite.transformIndexHtml(req.originalUrl, rawTemplate);
+        const origin = getPublicOrigin(req);
+        const { html, statusCode, isPrivate } = seoEngine.injectSeoIntoHtml(
+          transformed,
+          req.originalUrl,
+          origin
+        );
+
+        if (isPrivate) {
+          res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+          res.setHeader('Cache-Control', 'no-store');
+        } else {
+          res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+        }
+        return res.status(statusCode).type('text/html').send(html);
+      } catch (err) {
+        return next(err);
+      }
+    });
   } else {
     const distPath = path.resolve(process.cwd(), 'dist');
-    app.use(express.static(distPath));
-    app.get('*', (_req, res) => {
-      res.sendFile(path.resolve(distPath, 'index.html'));
+    app.use(
+      express.static(distPath, {
+        index: false,
+        maxAge: '7d',
+      })
+    );
+    app.get('*', (req, res, next) => {
+      if (isAssetLikePath(req.path)) return next();
+      const cleanPath = normalizePath(req.path);
+      const store = seoEngine.readStore();
+      const redirectRule = store.redirects.find(
+        (r) => r.isActive && normalizePath(r.fromPath) === cleanPath
+      );
+      if (redirectRule && redirectRule.toPath) {
+        return res.redirect(redirectRule.statusCode || 301, redirectRule.toPath);
+      }
+
+      const distHtmlPath = path.resolve(distPath, 'index.html');
+      const rawHtml = fs.readFileSync(distHtmlPath, 'utf-8');
+      const origin = getPublicOrigin(req);
+      const { html, statusCode, isPrivate } = seoEngine.injectSeoIntoHtml(
+        rawHtml,
+        req.originalUrl,
+        origin
+      );
+      if (isPrivate) {
+        res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+        res.setHeader('Cache-Control', 'no-store');
+      } else {
+        res.setHeader('Cache-Control', 'public, max-age=120, stale-while-revalidate=600');
+      }
+      return res.status(statusCode).type('text/html').send(html);
     });
   }
 

@@ -63,6 +63,68 @@ export function formatFileSize(bytes: number): string {
 }
 
 /**
+ * Compresses large JPEG/PNG images into efficient WebP using browser Canvas for Image SEO
+ * while keeping original quality sharp (skips GIFs, non-images, and already small files).
+ */
+async function maybeCompressImageToWebp(
+  file: File | Blob,
+  rawName: string
+): Promise<{ blob: Blob; contentType: string; fileName: string }> {
+  const origType = (file.type || 'application/octet-stream').toLowerCase();
+  if (
+    typeof document === 'undefined' ||
+    !origType.startsWith('image/') ||
+    origType === 'image/gif' ||
+    origType === 'image/svg+xml' ||
+    origType === 'image/webp' ||
+    origType === 'image/avif' ||
+    file.size < 80 * 1024
+  ) {
+    return { blob: file, contentType: origType, fileName: rawName };
+  }
+
+  try {
+    const objectUrl = URL.createObjectURL(file);
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = reject;
+      el.src = objectUrl;
+    });
+    URL.revokeObjectURL(objectUrl);
+
+    const maxDim = 1600;
+    const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+    const width = Math.max(1, Math.round((img.width || 1) * scale));
+    const height = Math.max(1, Math.round((img.height || 1) * scale));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      return { blob: file, contentType: origType, fileName: rawName };
+    }
+    ctx.drawImage(img, 0, 0, width, height);
+
+    const webpBlob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob((b) => resolve(b), 'image/webp', 0.85)
+    );
+    if (webpBlob && webpBlob.size > 0 && webpBlob.size < file.size) {
+      const baseWithoutExt = rawName.replace(/\.[^.]+$/, '');
+      return {
+        blob: webpBlob,
+        contentType: 'image/webp',
+        fileName: `${baseWithoutExt}.webp`,
+      };
+    }
+  } catch {
+    // Fall back safely to original file
+  }
+  return { blob: file, contentType: origType, fileName: rawName };
+}
+
+/**
  * Uploads a file using Firebase Auth + Firebase Storage + Cloud Firestore only:
  * - Storage path: user-upload/{uid}/{fileName}
  * - Firestore metadata path: users/{uid}/files/{fileId}
@@ -81,18 +143,20 @@ export async function uploadUserFileToFirebase(
 
   const uid = currentUser.uid;
   const rawName = options.originalName || (file instanceof File ? file.name : 'upload.bin');
-  const safeOriginal = sanitizeFileName(rawName);
+  const optimized = await maybeCompressImageToWebp(file, rawName);
+  const uploadBlob = optimized.blob;
+  const safeOriginal = sanitizeFileName(optimized.fileName);
   const fileName = `${Date.now()}_${safeOriginal}`.slice(0, 150);
   const storagePath = `user-upload/${uid}/${fileName}`;
-  const contentType = file.type || 'application/octet-stream';
+  const contentType = optimized.contentType || 'application/octet-stream';
   const mediaType = detectMediaType(contentType, safeOriginal);
   const category: UserFileCategory = options.category || 'user_file';
 
-  const sha256Checksum = options.computeSha256 ? await computeFileSha256(file) : undefined;
+  const sha256Checksum = options.computeSha256 ? await computeFileSha256(uploadBlob) : undefined;
 
   const storageRef = ref(storage, storagePath);
   const downloadUrl = await new Promise<string>((resolve, reject) => {
-    const task = uploadBytesResumable(storageRef, file, { contentType });
+    const task = uploadBytesResumable(storageRef, uploadBlob, { contentType });
     task.on(
       'state_changed',
       (snap) => {
@@ -124,7 +188,7 @@ export async function uploadUserFileToFirebase(
     downloadUrl,
     contentType,
     mediaType,
-    size: file.size,
+    size: uploadBlob.size,
     category,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
@@ -149,7 +213,7 @@ export async function uploadUserFileToFirebase(
     downloadUrl,
     contentType,
     mediaType,
-    size: file.size,
+    size: uploadBlob.size,
     category,
     sha256Checksum,
   };

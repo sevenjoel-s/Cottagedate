@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, CheckCircle2, Sparkles } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Sparkles, X } from 'lucide-react';
 import {
   AppSettings,
   CurrencyCode,
@@ -49,6 +49,7 @@ export const MembershipPage: React.FC<MembershipPageProps> = ({
     return featured?.id || '';
   });
   const [currency, setCurrency] = useState<CurrencyCode>(settings.defaultCurrency || 'USD');
+  const [checkoutModalOpen, setCheckoutModalOpen] = useState(false);
 
   useEffect(() => {
     if (activePlans.length > 0 && !activePlans.some((p) => p.id === selectedPlanId)) {
@@ -77,6 +78,21 @@ export const MembershipPage: React.FC<MembershipPageProps> = ({
     ? Math.max(0, freeLimit - (account.freeMessagesUsed || 0))
     : freeLimit;
 
+  const handlePlanClick = (plan: PricingPlan) => {
+    const isFree = plan.tierKey === 'free' || (plan.price === 0 && (plan.etbPrice || 0) === 0);
+    setSelectedPlanId(plan.id);
+    if (isFree) {
+      setCheckoutModalOpen(false);
+      if (account && onContinueFree) {
+        onContinueFree();
+      } else if (!account) {
+        onRequireSignIn();
+      }
+    } else {
+      setCheckoutModalOpen(true);
+    }
+  };
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 space-y-10">
       <div className="text-center max-w-2xl mx-auto space-y-3">
@@ -84,7 +100,7 @@ export const MembershipPage: React.FC<MembershipPageProps> = ({
           {settings.siteName || 'COTTAGE'} Memberships
         </h1>
         <p className="text-sm text-stone-600">
-          Start on our Free Plan or unlock unlimited global messaging, live language translation, and HD voice & video calls. All plan rates update live from Administration.
+          Start on our Free Plan or click any membership plan to open instant PayPal checkout for unlimited global messaging, live language translation, and HD voice &amp; video calls.
         </p>
         <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-stone-200/75">
           {(settings.supportedCurrencies && settings.supportedCurrencies.length > 0
@@ -129,7 +145,16 @@ export const MembershipPage: React.FC<MembershipPageProps> = ({
           return (
             <div
               key={p.id}
-              className={`rounded-2xl border p-6 flex flex-col justify-between space-y-6 bg-white ${
+              onClick={() => handlePlanClick(p)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  handlePlanClick(p);
+                }
+              }}
+              className={`rounded-2xl border p-6 flex flex-col justify-between space-y-6 bg-white transition-shadow hover:shadow-md cursor-pointer ${
                 active
                   ? 'border-[#B43E46] ring-2 ring-[#B43E46]/20'
                   : p.isFeatured
@@ -199,100 +224,138 @@ export const MembershipPage: React.FC<MembershipPageProps> = ({
 
               <button
                 type="button"
-                onClick={() => setSelectedPlanId(p.id)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handlePlanClick(p);
+                }}
                 className={`w-full py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
-                  active
-                    ? 'bg-[#B43E46] text-white'
+                  active || !isFree
+                    ? 'bg-[#B43E46] text-white hover:bg-[#963138]'
                     : 'border border-stone-300 text-stone-800 hover:bg-stone-50'
                 }`}
               >
-                {active
-                  ? isFree
-                    ? 'Free Plan Selected'
-                    : 'Selected for Checkout'
-                  : isFree
-                  ? 'Choose Free Plan'
-                  : `Select ${p.name}`}
+                {isFree
+                  ? account
+                    ? 'Continue on Free Plan'
+                    : 'Start Free Plan'
+                  : `Choose ${p.name}`}
               </button>
             </div>
           );
         })}
       </div>
 
+      {/* Free Plan Info Card */}
       <div className="bg-white border border-stone-200 rounded-2xl p-6 max-w-2xl mx-auto">
-        {isFreeSelected ? (
-          <div className="text-center space-y-4 py-2">
-            <div className="text-xs font-bold uppercase tracking-wide text-[#B43E46]">
-              Free Forever Membership — $0 / {currency === 'ETB' ? '0 ETB' : '$0'}
-            </div>
-            <h3 className="text-xl font-bold text-[#2A1C19]">
-              {account ? 'You Can Start Connecting on the Free Plan' : 'Create Your Free COTTAGE Account'}
-            </h3>
-            <p className="text-sm text-stone-600 max-w-lg mx-auto">
-              {account
-                ? `Your account includes profile discovery, Likes, Community Stories, and ${remainingFreeMessages} of ${freeLimit} free intro chat messages remaining. No payment or card required.`
-                : `Sign in free with Google to browse verified profiles worldwide, join Community Stories, and send up to ${freeLimit} intro messages at no cost.`}
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-              {account ? (
-                <button
-                  type="button"
-                  onClick={() => onContinueFree?.()}
-                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#B43E46] text-white text-sm font-semibold hover:bg-[#963138] cursor-pointer"
-                >
-                  Continue on Free Plan
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={onRequireSignIn}
-                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#B43E46] text-white text-sm font-semibold hover:bg-[#963138] cursor-pointer"
-                >
-                  Start Free with Google
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              )}
-              {firstPaidPlan && firstPaidPlan.id !== selectedPlan?.id && (
-                <button
-                  type="button"
-                  onClick={() => setSelectedPlanId(firstPaidPlan.id)}
-                  className="px-5 py-2.5 rounded-xl border border-stone-300 text-stone-800 text-sm font-semibold hover:bg-stone-50 cursor-pointer"
-                >
-                  Upgrade to {firstPaidPlan.name}
-                </button>
-              )}
-            </div>
+        <div className="text-center space-y-4 py-2">
+          <div className="text-xs font-bold uppercase tracking-wide text-[#B43E46]">
+            {isFreeSelected
+              ? `Free Forever Membership — $0 / ${currency === 'ETB' ? '0 ETB' : '$0'}`
+              : `${selectedPlan?.name} Plan Selected`}
           </div>
-        ) : account ? (
-          <PayPalHostedCheckout
-            account={account}
-            displayName={displayName}
-            settings={settings}
-            plans={activePlans}
-            gateways={gateways}
-            selectedPlanId={selectedPlanId}
-            selectedCurrency={currency}
-            onContinueFree={onContinueFree}
-          />
-        ) : (
-          <div className="text-center space-y-3 py-4">
-            <h3 className="text-lg font-bold text-[#2A1C19]">
-              Sign in to activate your membership
-            </h3>
-            <p className="text-sm text-stone-600">
-              Sign in with Google first so your payment and subscription attach securely to your verified account.
-            </p>
+          <h3 className="text-xl font-bold text-[#2A1C19]">
+            {account ? 'You Can Start Connecting on the Free Plan' : 'Create Your Free COTTAGE Account'}
+          </h3>
+          <p className="text-sm text-stone-600 max-w-lg mx-auto">
+            {account
+              ? `Your account includes profile discovery, Likes, Community Stories, and ${remainingFreeMessages} of ${freeLimit} free intro chat messages remaining. Click any paid plan above to check out with PayPal.`
+              : `Sign in with a verified email or Google to browse profiles worldwide, join Community Stories, and send up to ${freeLimit} intro messages free, or click any plan above to pay with PayPal.`}
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+            {account ? (
+              <button
+                type="button"
+                onClick={() => onContinueFree?.()}
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#B43E46] text-white text-sm font-semibold hover:bg-[#963138] cursor-pointer"
+              >
+                Continue on Free Plan
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onRequireSignIn}
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#B43E46] text-white text-sm font-semibold hover:bg-[#963138] cursor-pointer"
+              >
+                Start Free with Email / Google
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            )}
+            {firstPaidPlan && firstPaidPlan.tierKey !== 'free' && (
+              <button
+                type="button"
+                onClick={() => handlePlanClick(firstPaidPlan)}
+                className="px-5 py-2.5 rounded-xl border border-stone-300 text-stone-800 text-sm font-semibold hover:bg-stone-50 cursor-pointer"
+              >
+                Upgrade to {firstPaidPlan.name}
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Pop-up Modal with PayPal Checkout Button */}
+      {checkoutModalOpen && selectedPlan && !isFreeSelected && (
+        <div
+          className="fixed inset-0 z-50 bg-[#1A1210]/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+          onClick={() => setCheckoutModalOpen(false)}
+        >
+          <div
+            className="bg-white rounded-2xl border border-stone-200 max-w-xl w-full p-6 shadow-2xl my-8 relative"
+            onClick={(e) => e.stopPropagation()}
+          >
             <button
               type="button"
-              onClick={onRequireSignIn}
-              className="px-6 py-2.5 rounded-xl bg-[#B43E46] text-white text-sm font-semibold hover:bg-[#963138] cursor-pointer"
+              onClick={() => setCheckoutModalOpen(false)}
+              aria-label="Close checkout popup"
+              className="absolute top-4 right-4 p-2 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer"
             >
-              Sign In with Google
+              <X className="w-5 h-5" />
             </button>
+
+            <div className="space-y-1 mb-5 pr-8">
+              <div className="text-xs font-semibold text-[#C84B31] uppercase tracking-wide">
+                {settings.siteName || 'COTTAGE'} Membership Checkout
+              </div>
+              <h2 className="text-xl font-bold text-[#2A1C19]">
+                {selectedPlan.name} Plan ({selectedPlan.billingCycle})
+              </h2>
+              <p className="text-sm text-stone-600">
+                Complete your upgrade below using the PayPal button or your preferred payment gateway.
+              </p>
+              {!account && (
+                <div className="pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCheckoutModalOpen(false);
+                      onRequireSignIn();
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-900 hover:bg-amber-100 cursor-pointer"
+                  >
+                    Sign in first to link this membership directly to your account →
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <PayPalHostedCheckout
+              account={account}
+              displayName={displayName}
+              settings={settings}
+              plans={activePlans}
+              gateways={gateways}
+              selectedPlanId={selectedPlan.id}
+              selectedCurrency={currency}
+              onContinueFree={() => {
+                setCheckoutModalOpen(false);
+                onContinueFree?.();
+              }}
+              onSubmitted={() => setCheckoutModalOpen(false)}
+            />
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 };

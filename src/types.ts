@@ -45,8 +45,12 @@ export type AppPage =
   | 'profile'
   | 'admin'
   | 'about'
+  | 'contact'
+  | 'features'
   | 'safety'
   | 'blog'
+  | 'blog_post'
+  | 'local_seo'
   | 'privacy'
   | 'terms'
   | 'download'
@@ -73,6 +77,7 @@ export interface PublicProfile {
   lastSeen?: Timestamp | Date | null;
   referralCode?: string;
   isHidden: boolean;
+  allowPublicIndexing?: boolean;
   createdAt?: Timestamp | Date | null;
   updatedAt?: Timestamp | Date | null;
 }
@@ -169,6 +174,10 @@ export interface AppSettings {
   seoDescription?: string;
   seoOgImage?: string;
   seoIndexingEnabled?: boolean;
+  googleSearchConsoleToken?: string;
+  gtmContainerId?: string;
+  robotsCustomRules?: string;
+  organizationUrl?: string;
   paypalLink: string;
   paypalHostedButtonId: string;
   inviteMessage?: string;
@@ -346,6 +355,9 @@ export interface AuditLog {
     | 'emailCampaign'
     | 'seoConfig'
     | 'seoRedirect'
+    | 'blogArticle'
+    | 'localLandingPage'
+    | 'seoAudit'
     | 'appRelease';
   targetId: string;
   summary: string;
@@ -758,6 +770,9 @@ export interface SeoRouteConfig {
   routePath: string;
   pageTitle: string;
   metaDescription: string;
+  h1Heading?: string;
+  focusKeyword?: string;
+  secondaryKeywords?: string[];
   keywords: string[];
   canonicalUrl: string;
   ogTitle: string;
@@ -767,6 +782,7 @@ export interface SeoRouteConfig {
   robotsDirective: 'index, follow' | 'noindex, nofollow' | 'noindex, follow';
   schemaType: 'WebApplication' | 'WebPage' | 'Organization' | 'FAQPage' | 'BlogPosting' | 'SoftwareApplication';
   faqJson?: Array<{ question: string; answer: string }>;
+  lastModified?: string;
   updatedBy?: string;
   updatedAt?: Timestamp | Date | null;
 }
@@ -797,9 +813,126 @@ export interface AsoMetadata {
   supportUrl: string;
   searchConsoleConnected: boolean;
   searchConsoleProperty?: string;
+  googleSearchConsoleToken?: string;
   ga4MeasurementId?: string;
+  gtmContainerId?: string;
+  sitemapLastSubmittedAt?: string;
   updatedBy?: string;
   updatedAt?: Timestamp | Date | null;
+}
+
+export type BlogCategory =
+  | 'Online Dating Advice'
+  | 'Relationship Advice'
+  | 'First-Date Tips'
+  | 'Dating Safety'
+  | 'Meeting People'
+  | 'Healthy Relationships'
+  | 'Success Stories';
+
+export interface BlogArticle {
+  id: string;
+  slug: string;
+  title: string;
+  metaTitle: string;
+  metaDescription: string;
+  focusKeyword: string;
+  secondaryKeywords: string[];
+  h1Heading: string;
+  category: BlogCategory;
+  tags: string[];
+  authorName: string;
+  publishedAt: string;
+  readTimeMinutes: number;
+  featuredImage: string;
+  featuredImageAlt: string;
+  excerpt: string;
+  content: string;
+  robotsDirective: 'index, follow' | 'noindex, nofollow';
+  canonicalUrl?: string;
+  ogTitle?: string;
+  ogDescription?: string;
+  isPublished: boolean;
+  createdAt?: Timestamp | Date | null;
+  updatedAt?: Timestamp | Date | null;
+  updatedBy?: string;
+}
+
+export interface LocalLandingPage {
+  id: string;
+  slug: string;
+  locationType: 'country' | 'city';
+  city?: string;
+  country: string;
+  title: string;
+  h1Heading: string;
+  metaTitle: string;
+  metaDescription: string;
+  focusKeyword: string;
+  secondaryKeywords: string[];
+  heroSubtitle: string;
+  introBody: string;
+  culturalHighlights: string[];
+  safetyTips: string[];
+  faqJson: Array<{ question: string; answer: string }>;
+  featuredImage: string;
+  featuredImageAlt: string;
+  robotsDirective: 'index, follow' | 'noindex, nofollow';
+  isPublished: boolean;
+  createdAt?: Timestamp | Date | null;
+  updatedAt?: Timestamp | Date | null;
+  updatedBy?: string;
+}
+
+export interface SeoAuditIssue {
+  id: string;
+  routePath: string;
+  severity: 'critical' | 'warning' | 'info';
+  category:
+    | 'title'
+    | 'description'
+    | 'h1'
+    | 'canonical'
+    | 'images'
+    | 'links'
+    | 'schema'
+    | 'mobile'
+    | 'sitemap'
+    | 'robots'
+    | 'privacy'
+    | 'speed';
+  message: string;
+  recommendation: string;
+}
+
+export interface SeoAuditReport {
+  id: string;
+  score: number;
+  checkedRoutes: number;
+  passedChecks: number;
+  totalChecks: number;
+  issues: SeoAuditIssue[];
+  sitemapValid: boolean;
+  sitemapUrlCount: number;
+  robotsValid: boolean;
+  gscTokenPresent: boolean;
+  duplicateTitles: string[];
+  brokenLinks: Array<{ sourceRoute: string; href: string; status: number }>;
+  auditedAt: string;
+}
+
+export interface SeoAnalyticsSummary {
+  totalPageviews: number;
+  organicVisits: number;
+  organicSignups: number;
+  totalSignups: number;
+  conversionRatePct: number;
+  searchConsoleConfigured: boolean;
+  ga4Configured: boolean;
+  gtmConfigured: boolean;
+  topSources: Array<{ source: string; visits: number }>;
+  topLandingPages: Array<{ path: string; visits: number; organicVisits: number }>;
+  dailyTrend: Array<{ date: string; visits: number; organic: number; signups: number }>;
 }
 
 /* =================== APP RELEASES & DOWNLOAD MODULE =================== */

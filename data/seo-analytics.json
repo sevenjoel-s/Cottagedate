@@ -1,0 +1,22 @@
+{
+  "totalPageviews": 1,
+  "organicVisits": 1,
+  "organicSignups": 0,
+  "totalSignups": 0,
+  "sources": {
+    "Google Search": 1
+  },
+  "landingPages": {
+    "/dating/addis-ababa": {
+      "visits": 1,
+      "organicVisits": 1
+    }
+  },
+  "daily": {
+    "2026-12-05": {
+      "visits": 1,
+      "organic": 1,
+      "signups": 0
+    }
+  }
+}

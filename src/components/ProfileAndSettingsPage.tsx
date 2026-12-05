@@ -77,6 +77,9 @@ export const ProfileAndSettingsPage: React.FC<ProfileAndSettingsPageProps> = ({
   const [interests, setInterests] = useState((profile?.interests || []).join(', '));
   const [photoUrl, setPhotoUrl] = useState(profile?.photoUrl || '');
   const [isOnline, setIsOnline] = useState(profile?.isOnline ?? true);
+  const [allowPublicIndexing, setAllowPublicIndexing] = useState(
+    profile?.allowPublicIndexing ?? false
+  );
   const [saving, setSaving] = useState(false);
   const [savedOk, setSavedOk] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
@@ -197,6 +200,7 @@ export const ProfileAndSettingsPage: React.FC<ProfileAndSettingsPageProps> = ({
           .slice(0, 10),
         photoUrl: photoUrl || profile.photoUrl || '',
         isOnline,
+        allowPublicIndexing,
         lastSeen: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
@@ -384,7 +388,7 @@ export const ProfileAndSettingsPage: React.FC<ProfileAndSettingsPageProps> = ({
                 )}
                 {uploadingPhoto ? `Uploading ${photoProgress}%...` : 'Change Profile Photo'}
               </button>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-col gap-1.5">
                 <label className="inline-flex items-center gap-2 text-xs font-medium text-stone-700 cursor-pointer">
                   <input
                     type="checkbox"
@@ -393,6 +397,17 @@ export const ProfileAndSettingsPage: React.FC<ProfileAndSettingsPageProps> = ({
                     className="accent-emerald-600"
                   />
                   Show Online status to members
+                </label>
+                <label className="inline-flex items-start gap-2 text-xs text-stone-600 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={allowPublicIndexing}
+                    onChange={(e) => setAllowPublicIndexing(e.target.checked)}
+                    className="accent-[#B43E46] mt-0.5"
+                  />
+                  <span>
+                    Allow public search engine discovery opt-in (default: <strong>Off</strong> — private emails, chats, phone numbers, and private photos are never indexed)
+                  </span>
                 </label>
               </div>
             </div>
